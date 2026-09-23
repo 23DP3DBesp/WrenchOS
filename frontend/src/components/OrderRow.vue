@@ -6,20 +6,26 @@ defineProps({
   },
 })
 
-const emit = defineEmits(['delete'])
+const emit = defineEmits(['edit', 'delete'])
 </script>
 
 <template>
   <div class="table-row">
-    <span class="order-id">#{{ order.id }}</span>
+    <span class="order-id">
+      #{{ order.id }}
+    </span>
 
     <strong class="vehicle">
       {{ order.car }}
     </strong>
 
-    <span>{{ order.plate }}</span>
+    <span class="plate">
+      {{ order.plate }}
+    </span>
 
-    <span>{{ order.customer }}</span>
+    <span class="customer">
+      {{ order.customer }}
+    </span>
 
     <span>
       <span class="status">
@@ -27,11 +33,21 @@ const emit = defineEmits(['delete'])
       </span>
     </span>
 
-    <span>€{{ order.price }}</span>
+    <span class="price">
+      €{{ Number(order.price).toFixed(2) }}
+    </span>
 
     <div class="actions">
       <button
-        class="delete-button"
+        class="action-button"
+        type="button"
+        @click="emit('edit', order)"
+      >
+        Edit
+      </button>
+
+      <button
+        class="action-button delete-button"
         type="button"
         @click="emit('delete', order.id)"
       >
@@ -51,7 +67,7 @@ const emit = defineEmits(['delete'])
     minmax(140px, 1fr)
     minmax(110px, 1fr)
     90px
-    100px;
+    150px;
 
   gap: 16px;
   align-items: center;
@@ -62,6 +78,8 @@ const emit = defineEmits(['delete'])
   border-top: 1px solid #eee;
 
   font-size: 14px;
+
+  transition: background 0.15s ease;
 }
 
 .table-row:hover {
@@ -73,6 +91,15 @@ const emit = defineEmits(['delete'])
 }
 
 .vehicle {
+  overflow: hidden;
+
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plate,
+.customer {
   overflow: hidden;
 
   text-overflow: ellipsis;
@@ -88,23 +115,30 @@ const emit = defineEmits(['delete'])
   border: 1px solid #e5e5e5;
   border-radius: 999px;
 
+  background: #fafafa;
+
   font-size: 12px;
   white-space: nowrap;
+}
+
+.price {
+  font-variant-numeric: tabular-nums;
 }
 
 .actions {
   display: flex;
   align-items: center;
+  gap: 7px;
 }
 
-.delete-button {
+.action-button {
   padding: 7px 10px;
 
   border: 1px solid #ddd;
   border-radius: 7px;
 
   color: #333;
-  background: white;
+  background: #fff;
 
   font-size: 13px;
 
@@ -115,8 +149,12 @@ const emit = defineEmits(['delete'])
     border-color 0.15s ease;
 }
 
-.delete-button:hover {
+.action-button:hover {
   border-color: #bbb;
   background: #f5f5f5;
+}
+
+.delete-button:hover {
+  border-color: #ccc;
 }
 </style>
