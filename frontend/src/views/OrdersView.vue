@@ -1,30 +1,36 @@
-
 <script setup>
-import { ref } from 'vue'
-import OrderRow from '@/components/OrderRow.vue'
-const orders = ref([
-  
-])
+import { ref, onMounted } from 'vue'
+import axios from 'axios'
+import OrderRow from '../components/OrderRow.vue'
+
+const orders = ref([])
 const showForm = ref(false)
 
 const newOrder = ref({
   car: '',
   plate: '',
   customer: '',
-  price: '',
+  price: null,
 })
 
-function createOrder() {
-  const order = {
-    id: Date.now(),
-    car: newOrder.value.car,
-    plate: newOrder.value.plate,
-    customer: newOrder.value.customer,
-    status: 'Waiting',
-    price: newOrder.value.price,
-  }
+async function loadOrders() {
+  const response = await axios.get('http://127.0.0.1:8000/api/orders')
 
-  orders.value.push(order)
+  orders.value = response.data
+}
+
+async function createOrder() {
+  const response = await axios.post(
+    'http://127.0.0.1:8000/api/orders',
+    {
+      car: newOrder.value.car,
+      plate: newOrder.value.plate,
+      customer: newOrder.value.customer,
+      price: newOrder.value.price,
+    },
+  )
+
+  orders.value.push(response.data)
 
   newOrder.value = {
     car: '',
@@ -35,6 +41,10 @@ function createOrder() {
 
   showForm.value = false
 }
+
+onMounted(() => {
+  loadOrders()
+})
 </script>
 
 <template>
@@ -45,53 +55,57 @@ function createOrder() {
         <p>Manage workshop repair orders</p>
       </div>
 
-      <button @click="showForm = true">New order</button>
+      <button @click="showForm = true">
+        New order
+      </button>
     </header>
+
     <form
-        v-if="showForm"
-        class="order-form"
-        @submit.prevent="createOrder"
+      v-if="showForm"
+      class="order-form"
+      @submit.prevent="createOrder"
     >
-    <input
+      <input
         v-model="newOrder.car"
         type="text"
         placeholder="Vehicle"
         required
-    >
+      >
 
-    <input
+      <input
         v-model="newOrder.plate"
         type="text"
         placeholder="Plate"
         required
-    >
+      >
 
-    <input
+      <input
         v-model="newOrder.customer"
         type="text"
         placeholder="Customer"
         required
-    >
+      >
 
-    <input
+      <input
         v-model.number="newOrder.price"
         type="number"
         placeholder="Price"
         min="0"
         required
-    >
+      >
 
-    <button type="submit">
+      <button type="submit">
         Create order
-    </button>
+      </button>
 
-    <button
+      <button
         type="button"
         @click="showForm = false"
-    >
-    Cancel
-  </button>
-</form>
+      >
+        Cancel
+      </button>
+    </form>
+
     <div class="orders-table">
       <div class="table-header">
         <span>Order</span>
@@ -101,11 +115,12 @@ function createOrder() {
         <span>Status</span>
         <span>Price</span>
       </div>
+
       <OrderRow
         v-for="order in orders"
         :key="order.id"
         :order="order"
-        />
+      />
     </div>
   </section>
 </template>
@@ -145,25 +160,18 @@ button {
   border-radius: 12px;
 }
 
-.table-header,
-.table-row {
+.table-header {
   display: grid;
   grid-template-columns: 100px 1.5fr 1fr 1fr 1fr 1fr;
   gap: 16px;
 
   padding: 16px 20px;
-}
 
-.table-header {
   color: #777;
   background: #f7f7f7;
   font-size: 14px;
 }
 
-.table-row {
-  align-items: center;
-  border-top: 1px solid #e5e5e5;
-}
 .order-form {
   display: grid;
   grid-template-columns: 2fr 1fr 1.5fr 1fr auto auto;
