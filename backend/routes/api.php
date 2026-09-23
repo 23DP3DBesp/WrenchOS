@@ -1,25 +1,8 @@
 <?php
 
-use App\Models\Order;
-use Illuminate\Http\Request;
+use App\Http\Controllers\OrderController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/orders', function () {
-    return Order::all();
-});
-
-Route::post('/orders', function (Request $request) {
-    $validated = $request->validate([
-        'car' => 'required|string|max:255',
-        'plate' => 'required|string|max:20',
-        'customer' => 'required|string|max:255',
-        'price' => 'required|numeric|min:0',
-    ]);
-
-    $order = Order::create([
-        ...$validated,
-        'status' => 'Waiting',
-    ]);
-
-    return response()->json($order, 201);
-});
+Route::get('/orders', [OrderController::class, 'index']);
+Route::post('/orders', [OrderController::class, 'store']);
+Route::delete('/orders/{order}', [OrderController::class, 'destroy']);

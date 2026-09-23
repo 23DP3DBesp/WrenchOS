@@ -15,9 +15,16 @@ const newOrder = ref({
 })
 
 async function loadOrders() {
-  const response = await axios.get('http://127.0.0.1:8000/api/orders')
+  try {
+    const response = await axios.get(
+      'http://127.0.0.1:8000/api/orders',
+    )
 
-  orders.value = response.data
+    orders.value = response.data
+  } catch (error) {
+    console.error(error)
+    errorMessage.value = 'Failed to load orders.'
+  }
 }
 
 async function createOrder() {
@@ -34,7 +41,7 @@ async function createOrder() {
       },
     )
 
-    orders.value.push(response.data)
+    orders.value.unshift(response.data)
 
     newOrder.value = {
       car: '',
@@ -50,20 +57,52 @@ async function createOrder() {
   }
 }
 
+async function deleteOrder(id) {
+  errorMessage.value = ''
+
+  try {
+    await axios.delete(
+      `http://127.0.0.1:8000/api/orders/${id}`,
+    )
+
+    orders.value = orders.value.filter(
+      (order) => order.id !== id,
+    )
+  } catch (error) {
+    console.error(error)
+    errorMessage.value = 'Failed to delete order.'
+  }
+}
+
+function closeForm() {
+  showForm.value = false
+  errorMessage.value = ''
+
+  newOrder.value = {
+    car: '',
+    plate: '',
+    customer: '',
+    price: null,
+  }
+}
+
 onMounted(() => {
   loadOrders()
 })
 </script>
 
 <template>
-  <section>
+  <section class="orders-page">
     <header class="page-header">
       <div>
         <h1>Orders</h1>
         <p>Manage workshop repair orders</p>
       </div>
 
-      <button @click="showForm = true">
+      <button
+        class="primary-button"
+        @click="showForm = true"
+      >
         New order
       </button>
     </header>
@@ -74,21 +113,21 @@ onMounted(() => {
       @submit.prevent="createOrder"
     >
       <input
-        v-model="newOrder.car"
+        v-model.trim="newOrder.car"
         type="text"
         placeholder="Vehicle"
         required
       >
 
       <input
-        v-model="newOrder.plate"
+        v-model.trim="newOrder.plate"
         type="text"
         placeholder="Plate"
         required
       >
 
       <input
-        v-model="newOrder.customer"
+        v-model.trim="newOrder.customer"
         type="text"
         placeholder="Customer"
         required
@@ -99,109 +138,234 @@ onMounted(() => {
         type="number"
         placeholder="Price"
         min="0"
+        step="0.01"
         required
       >
 
-      <button type="submit">
-        Create order
+      <button
+        class="primary-button"
+        type="submit"
+      >
+        Create
       </button>
 
       <button
+        class="secondary-button"
         type="button"
-        @click="showForm = false"
+        @click="closeForm"
       >
         Cancel
       </button>
     </form>
 
-    <div class="orders-table">
-      <div class="table-header">
-        <span>Order</span>
-        <span>Vehicle</span>
-        <span>Plate</span>
-        <span>Customer</span>
-        <span>Status</span>
-        <span>Price</span>
-      </div>
+    <p
+      v-if="errorMessage"
+      class="error-message"
+    >
+      {{ errorMessage }}
+    </p>
 
-      <OrderRow
-        v-for="order in orders"
-        :key="order.id"
-        :order="order"
-      />
+    <div class="orders-table-wrapper">
+      <div class="orders-table">
+        <div class="table-header">
+          <span>Order</span>
+          <span>Vehicle</span>
+          <span>Plate</span>
+          <span>Customer</span>
+          <span>Status</span>
+          <span>Price</span>
+          <span>Actions</span>
+        </div>
+
+        <OrderRow
+          v-for="order in orders"
+          :key="order.id"
+          :order="order"
+          @delete="deleteOrder"
+        />
+
+        <div
+          v-if="orders.length === 0"
+          class="empty-state"
+        >
+          No orders yet.
+        </div>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
+.orders-page {
+  width: 100%;
+}
+
 .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 32px;
+  gap: 24px;
+
+  margin-bottom: 28px;
 }
 
 .page-header h1 {
   margin: 0;
+
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .page-header p {
   margin: 6px 0 0;
+
   color: #777;
+  font-size: 14px;
 }
 
-button {
+.primary-button,
+.secondary-button {
   padding: 10px 16px;
 
-  border: 0;
   border-radius: 8px;
+
+  font-weight: 500;
+
+  cursor: pointer;
+
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.primary-button {
+  border: 1px solid #111;
 
   color: white;
   background: #111;
-
-  cursor: pointer;
 }
 
-.orders-table {
-  overflow: hidden;
-  border: 1px solid #e5e5e5;
-  border-radius: 12px;
+.primary-button:hover {
+  background: #2a2a2a;
 }
 
-.table-header {
-  display: grid;
-  grid-template-columns: 100px 1.5fr 1fr 1fr 1fr 1fr;
-  gap: 16px;
+.secondary-button {
+  border: 1px solid #ddd;
 
-  padding: 16px 20px;
+  color: #222;
+  background: white;
+}
 
-  color: #777;
-  background: #f7f7f7;
-  font-size: 14px;
+.secondary-button:hover {
+  background: #f5f5f5;
 }
 
 .order-form {
   display: grid;
   grid-template-columns: 2fr 1fr 1.5fr 1fr auto auto;
   gap: 12px;
+  align-items: center;
 
-  margin-bottom: 24px;
+  margin-bottom: 20px;
   padding: 16px;
+
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+
+  background: #fafafa;
+}
+
+.order-form input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  outline: none;
+
+  color: #111;
+  background: white;
+
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.order-form input:focus {
+  border-color: #999;
+  box-shadow: 0 0 0 3px rgb(0 0 0 / 5%);
+}
+
+.error-message {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+
+  font-size: 14px;
+  background: #fafafa;
+}
+
+.orders-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
 
   border: 1px solid #e5e5e5;
   border-radius: 12px;
 }
 
-.order-form input {
-  min-width: 0;
-  padding: 10px 12px;
-
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  outline: none;
+.orders-table {
+  min-width: 900px;
 }
 
-.order-form input:focus {
-  border-color: #111;
+.table-header {
+  display: grid;
+  grid-template-columns:
+    90px
+    minmax(180px, 1.5fr)
+    minmax(100px, 1fr)
+    minmax(140px, 1fr)
+    minmax(110px, 1fr)
+    90px
+    100px;
+
+  gap: 16px;
+  align-items: center;
+
+  padding: 14px 20px;
+
+  color: #777;
+  background: #f7f7f7;
+
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.empty-state {
+  padding: 48px 20px;
+
+  color: #888;
+  text-align: center;
+  font-size: 14px;
+}
+
+@media (max-width: 1000px) {
+  .order-form {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .page-header {
+    align-items: flex-start;
+  }
+
+  .order-form {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
