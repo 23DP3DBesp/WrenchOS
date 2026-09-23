@@ -1,16 +1,25 @@
 <?php
 
+use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/orders', function () {
+    return Order::all();
+});
 
 Route::post('/orders', function (Request $request) {
-    return response()->json([
-        'id' => 1003,
-        'car' => $request->car,
-        'plate' => $request->plate,
-        'customer' => $request->customer,
+    $validated = $request->validate([
+        'car' => 'required|string|max:255',
+        'plate' => 'required|string|max:20',
+        'customer' => 'required|string|max:255',
+        'price' => 'required|numeric|min:0',
+    ]);
+
+    $order = Order::create([
+        ...$validated,
         'status' => 'Waiting',
-        'price' => $request->price,
-    ], 201);
+    ]);
+
+    return response()->json($order, 201);
 });

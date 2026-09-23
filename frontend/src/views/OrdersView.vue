@@ -5,6 +5,7 @@ import OrderRow from '../components/OrderRow.vue'
 
 const orders = ref([])
 const showForm = ref(false)
+const errorMessage = ref('')
 
 const newOrder = ref({
   car: '',
@@ -20,26 +21,33 @@ async function loadOrders() {
 }
 
 async function createOrder() {
-  const response = await axios.post(
-    'http://127.0.0.1:8000/api/orders',
-    {
-      car: newOrder.value.car,
-      plate: newOrder.value.plate,
-      customer: newOrder.value.customer,
-      price: newOrder.value.price,
-    },
-  )
+  errorMessage.value = ''
 
-  orders.value.push(response.data)
+  try {
+    const response = await axios.post(
+      'http://127.0.0.1:8000/api/orders',
+      {
+        car: newOrder.value.car,
+        plate: newOrder.value.plate,
+        customer: newOrder.value.customer,
+        price: newOrder.value.price,
+      },
+    )
 
-  newOrder.value = {
-    car: '',
-    plate: '',
-    customer: '',
-    price: null,
+    orders.value.push(response.data)
+
+    newOrder.value = {
+      car: '',
+      plate: '',
+      customer: '',
+      price: null,
+    }
+
+    showForm.value = false
+  } catch (error) {
+    console.error(error)
+    errorMessage.value = 'Failed to create order.'
   }
-
-  showForm.value = false
 }
 
 onMounted(() => {
