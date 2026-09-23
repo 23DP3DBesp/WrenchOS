@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
@@ -15,10 +16,11 @@ class OrderController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'car' => 'required|string|max:255',
-            'plate' => 'required|string|max:20',
-            'customer' => 'required|string|max:255',
-            'price' => 'required|numeric|min:0',
+            'car' => ['required', 'string', 'max:255'],
+            'plate' => ['required', 'string', 'max:20'],
+            'customer' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'price' => ['required', 'numeric', 'min:0'],
         ]);
 
         $order = Order::create([
@@ -32,11 +34,20 @@ class OrderController extends Controller
     public function update(Request $request, Order $order)
     {
         $validated = $request->validate([
-            'car' => 'required|string|max:255',
-            'plate' => 'required|string|max:20',
-            'customer' => 'required|string|max:255',
-            'status' => 'required|string|max:50',
-            'price' => 'required|numeric|min:0',
+            'car' => ['required', 'string', 'max:255'],
+            'plate' => ['required', 'string', 'max:20'],
+            'customer' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'status' => [
+                'required',
+                Rule::in([
+                    'Waiting',
+                    'In Progress',
+                    'Completed',
+                    'Cancelled',
+                ]),
+            ],
+            'price' => ['required', 'numeric', 'min:0'],
         ]);
 
         $order->update($validated);

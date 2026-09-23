@@ -10,6 +10,7 @@ class Order extends Model
         'car',
         'plate',
         'customer',
+        'description',
         'status',
         'price',
     ];

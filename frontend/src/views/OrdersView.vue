@@ -5,13 +5,25 @@ import OrderRow from '../components/OrderRow.vue'
 
 const orders = ref([])
 const showForm = ref(false)
-const errorMessage = ref('')
 const editingOrderId = ref(null)
+
+const errorMessage = ref('')
+const isLoading = ref(false)
+const isSaving = ref(false)
+
+const statuses = [
+  'Waiting',
+  'In Progress',
+  'Completed',
+  'Cancelled',
+]
 
 const newOrder = ref({
   car: '',
   plate: '',
   customer: '',
+  description: '',
+  status: 'Waiting',
   price: null,
 })
 
@@ -20,12 +32,15 @@ function resetForm() {
     car: '',
     plate: '',
     customer: '',
+    description: '',
+    status: 'Waiting',
     price: null,
   }
 }
 
 async function loadOrders() {
   errorMessage.value = ''
+  isLoading.value = true
 
   try {
     const response = await axios.get(
@@ -36,13 +51,17 @@ async function loadOrders() {
   } catch (error) {
     console.error(error)
     errorMessage.value = 'Failed to load orders.'
+  } finally {
+    isLoading.value = false
   }
 }
 
 function openCreateForm() {
   editingOrderId.value = null
   errorMessage.value = ''
+
   resetForm()
+
   showForm.value = true
 }
 
@@ -54,21 +73,30 @@ function editOrder(order) {
     car: order.car,
     plate: order.plate,
     customer: order.customer,
+    description: order.description ?? '',
+    status: order.status,
     price: Number(order.price),
   }
 
   showForm.value = true
+
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth',
+  })
 }
 
 function closeForm() {
   showForm.value = false
   editingOrderId.value = null
   errorMessage.value = ''
+
   resetForm()
 }
 
 async function createOrder() {
   errorMessage.value = ''
+  isSaving.value = true
 
   try {
     const response = await axios.post(
@@ -77,6 +105,7 @@ async function createOrder() {
         car: newOrder.value.car,
         plate: newOrder.value.plate,
         customer: newOrder.value.customer,
+        description: newOrder.value.description,
         price: newOrder.value.price,
       },
     )
@@ -86,12 +115,22 @@ async function createOrder() {
     closeForm()
   } catch (error) {
     console.error(error)
-    errorMessage.value = 'Failed to create order.'
+
+    errorMessage.value =
+      error.response?.data?.message ||
+      'Failed to create order.'
+  } finally {
+    isSaving.value = false
   }
 }
 
 async function updateOrder() {
+  if (!editingOrderId.value) {
+    return
+  }
+
   errorMessage.value = ''
+  isSaving.value = true
 
   try {
     const response = await axios.put(
@@ -100,8 +139,9 @@ async function updateOrder() {
         car: newOrder.value.car,
         plate: newOrder.value.plate,
         customer: newOrder.value.customer,
+        description: newOrder.value.description,
+        status: newOrder.value.status,
         price: newOrder.value.price,
-        status: 'Waiting',
       },
     )
 
@@ -116,11 +156,24 @@ async function updateOrder() {
     closeForm()
   } catch (error) {
     console.error(error)
-    errorMessage.value = 'Failed to update order.'
+
+    errorMessage.value =
+      error.response?.data?.message ||
+      'Failed to update order.'
+  } finally {
+    isSaving.value = false
   }
 }
 
 async function deleteOrder(id) {
+  const confirmed = window.confirm(
+    `Delete order #${id}?`,
+  )
+
+  if (!confirmed) {
+    return
+  }
+
   errorMessage.value = ''
 
   try {
@@ -131,10 +184,26 @@ async function deleteOrder(id) {
     orders.value = orders.value.filter(
       (order) => order.id !== id,
     )
+
+    if (editingOrderId.value === id) {
+      closeForm()
+    }
   } catch (error) {
     console.error(error)
-    errorMessage.value = 'Failed to delete order.'
+
+    errorMessage.value =
+      error.response?.data?.message ||
+      'Failed to delete order.'
   }
+}
+
+async function handleSubmit() {
+  if (editingOrderId.value) {
+    await updateOrder()
+    return
+  }
+
+  await createOrder()
 }
 
 onMounted(() => {
@@ -162,7 +231,7 @@ onMounted(() => {
     <form
       v-if="showForm"
       class="order-form"
-      @submit.prevent="editingOrderId ? updateOrder() : createOrder()"
+      @submit.prevent="handleSubmit"
     >
       <div class="form-header">
         <div>
@@ -170,21 +239,24 @@ onMounted(() => {
             {{ editingOrderId ? 'Edit order' : 'New order' }}
           </h2>
 
-          <p>
-            {{
-              editingOrderId
-                ? `Editing order #${editingOrderId}`
-                : 'Create a new workshop order'
-            }}
+          <p v-if="editingOrderId">
+            Editing order #{{ editingOrderId }}
+          </p>
+
+          <p v-else>
+            Add a new repair order to the workshop
           </p>
         </div>
       </div>
 
-      <div class="form-fields">
+      <div class="form-grid">
         <div class="form-group vehicle-field">
-          <label>Vehicle</label>
+          <label for="vehicle">
+            Vehicle
+          </label>
 
           <input
+            id="vehicle"
             v-model.trim="newOrder.car"
             type="text"
             placeholder="Mercedes-Benz E280"
@@ -193,20 +265,27 @@ onMounted(() => {
         </div>
 
         <div class="form-group">
-          <label>Plate</label>
+          <label for="plate">
+            Plate
+          </label>
 
           <input
+            id="plate"
             v-model.trim="newOrder.plate"
             type="text"
             placeholder="AB-1234"
+            maxlength="20"
             required
           >
         </div>
 
         <div class="form-group customer-field">
-          <label>Customer</label>
+          <label for="customer">
+            Customer
+          </label>
 
           <input
+            id="customer"
             v-model.trim="newOrder.customer"
             type="text"
             placeholder="Customer name"
@@ -215,9 +294,12 @@ onMounted(() => {
         </div>
 
         <div class="form-group">
-          <label>Price</label>
+          <label for="price">
+            Price
+          </label>
 
           <input
+            id="price"
             v-model.number="newOrder.price"
             type="number"
             placeholder="0.00"
@@ -226,12 +308,49 @@ onMounted(() => {
             required
           >
         </div>
+
+        <div
+          v-if="editingOrderId"
+          class="form-group"
+        >
+          <label for="status">
+            Status
+          </label>
+
+          <select
+            id="status"
+            v-model="newOrder.status"
+          >
+            <option
+              v-for="status in statuses"
+              :key="status"
+              :value="status"
+            >
+              {{ status }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group description-field">
+          <label for="description">
+            Work description
+          </label>
+
+          <textarea
+            id="description"
+            v-model.trim="newOrder.description"
+            rows="4"
+            maxlength="2000"
+            placeholder="Describe the work that needs to be done..."
+          />
+        </div>
       </div>
 
       <div class="form-actions">
         <button
           class="secondary-button"
           type="button"
+          :disabled="isSaving"
           @click="closeForm"
         >
           Cancel
@@ -240,18 +359,25 @@ onMounted(() => {
         <button
           class="primary-button"
           type="submit"
+          :disabled="isSaving"
         >
-          {{ editingOrderId ? 'Save changes' : 'Create order' }}
+          {{
+            isSaving
+              ? 'Saving...'
+              : editingOrderId
+                ? 'Save changes'
+                : 'Create order'
+          }}
         </button>
       </div>
     </form>
 
-    <p
+    <div
       v-if="errorMessage"
       class="error-message"
     >
       {{ errorMessage }}
-    </p>
+    </div>
 
     <div class="orders-table-wrapper">
       <div class="orders-table">
@@ -265,21 +391,30 @@ onMounted(() => {
           <span>Actions</span>
         </div>
 
-        <OrderRow
-          v-for="order in orders"
-          :key="order.id"
-          :order="order"
-          @edit="editOrder"
-          @delete="deleteOrder"
-        />
-
         <div
-          v-if="orders.length === 0"
-          class="empty-state"
+          v-if="isLoading"
+          class="table-message"
         >
-          <strong>No orders yet</strong>
-          <span>Create your first workshop order.</span>
+          Loading orders...
         </div>
+
+        <template v-else>
+          <OrderRow
+            v-for="order in orders"
+            :key="order.id"
+            :order="order"
+            @edit="editOrder"
+            @delete="deleteOrder"
+          />
+
+          <div
+            v-if="orders.length === 0"
+            class="empty-state"
+          >
+            <strong>No orders yet</strong>
+            <span>Create your first workshop order.</span>
+          </div>
+        </template>
       </div>
     </div>
   </section>
@@ -321,14 +456,15 @@ onMounted(() => {
 
   border-radius: 8px;
 
-  font-weight: 500;
   font-size: 14px;
+  font-weight: 500;
 
   cursor: pointer;
 
   transition:
     background 0.15s ease,
-    border-color 0.15s ease;
+    border-color 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .primary-button {
@@ -338,7 +474,7 @@ onMounted(() => {
   background: #111;
 }
 
-.primary-button:hover {
+.primary-button:hover:not(:disabled) {
   background: #292929;
 }
 
@@ -349,14 +485,20 @@ onMounted(() => {
   background: #fff;
 }
 
-.secondary-button:hover {
+.secondary-button:hover:not(:disabled) {
   border-color: #ccc;
   background: #f7f7f7;
 }
 
+.primary-button:disabled,
+.secondary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .order-form {
   margin-bottom: 24px;
-  padding: 20px;
+  padding: 22px;
 
   border: 1px solid #e5e5e5;
   border-radius: 12px;
@@ -365,16 +507,13 @@ onMounted(() => {
 }
 
 .form-header {
-  display: flex;
-  justify-content: space-between;
-
   margin-bottom: 20px;
 }
 
 .form-header h2 {
   margin: 0;
 
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -385,16 +524,24 @@ onMounted(() => {
   font-size: 13px;
 }
 
-.form-fields {
+.form-grid {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1.25fr 0.75fr;
-  gap: 14px;
+  grid-template-columns:
+    minmax(180px, 1.5fr)
+    minmax(120px, 1fr)
+    minmax(180px, 1.25fr)
+    minmax(110px, 0.75fr)
+    minmax(140px, 0.9fr);
+
+  gap: 16px;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
   gap: 7px;
+
+  min-width: 0;
 }
 
 .form-group label {
@@ -404,11 +551,11 @@ onMounted(() => {
   font-weight: 500;
 }
 
-.form-group input {
+.form-group input,
+.form-group select,
+.form-group textarea {
   width: 100%;
-  height: 40px;
   min-width: 0;
-  padding: 0 12px;
 
   border: 1px solid #ddd;
   border-radius: 8px;
@@ -417,14 +564,36 @@ onMounted(() => {
   color: #111;
   background: #fff;
 
+  font: inherit;
+  font-size: 14px;
+
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 }
 
-.form-group input:focus {
+.form-group input,
+.form-group select {
+  height: 40px;
+  padding: 0 12px;
+}
+
+.form-group textarea {
+  min-height: 96px;
+  padding: 11px 12px;
+
+  resize: vertical;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
   border-color: #999;
   box-shadow: 0 0 0 3px rgb(0 0 0 / 5%);
+}
+
+.description-field {
+  grid-column: 1 / -1;
 }
 
 .form-actions {
@@ -436,7 +605,7 @@ onMounted(() => {
 }
 
 .error-message {
-  margin: 0 0 18px;
+  margin-bottom: 18px;
   padding: 12px 14px;
 
   border: 1px solid #e5e5e5;
@@ -469,7 +638,7 @@ onMounted(() => {
     minmax(180px, 1.5fr)
     minmax(100px, 1fr)
     minmax(140px, 1fr)
-    minmax(110px, 1fr)
+    minmax(120px, 1fr)
     90px
     150px;
 
@@ -485,17 +654,20 @@ onMounted(() => {
   font-weight: 500;
 }
 
+.table-message,
+.empty-state {
+  padding: 56px 20px;
+
+  color: #777;
+  text-align: center;
+  font-size: 14px;
+}
+
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-
-  padding: 60px 20px;
-
-  color: #777;
-  text-align: center;
-  font-size: 14px;
 }
 
 .empty-state strong {
@@ -503,19 +675,23 @@ onMounted(() => {
   font-weight: 500;
 }
 
-@media (max-width: 1000px) {
-  .form-fields {
+@media (max-width: 1100px) {
+  .form-grid {
     grid-template-columns: 1fr 1fr;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 650px) {
   .page-header {
     align-items: flex-start;
   }
 
-  .form-fields {
+  .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .description-field {
+    grid-column: auto;
   }
 }
 </style>
