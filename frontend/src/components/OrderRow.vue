@@ -1,5 +1,7 @@
 <script setup>
 defineProps({
+  disabled: Boolean,
+  deleting: Boolean,
   order: {
     type: Object,
     required: true,
@@ -11,9 +13,7 @@ const emit = defineEmits(['edit', 'delete'])
 
 <template>
   <div class="table-row">
-    <span class="order-id">
-      #{{ order.id }}
-    </span>
+    <span class="order-id"> #{{ order.id }} </span>
 
     <strong class="vehicle">
       {{ order.car }}
@@ -33,14 +33,14 @@ const emit = defineEmits(['edit', 'delete'])
       </span>
     </span>
 
-    <span class="price">
-      €{{ Number(order.price).toFixed(2) }}
-    </span>
+    <span class="price"> €{{ Number(order.price).toFixed(2) }} </span>
 
     <div class="actions">
       <button
         class="action-button"
         type="button"
+        :disabled="disabled"
+        :aria-label="`Edit order #${order.id}`"
         @click="emit('edit', order)"
       >
         Edit
@@ -49,15 +49,25 @@ const emit = defineEmits(['edit', 'delete'])
       <button
         class="action-button delete-button"
         type="button"
+        :disabled="disabled"
+        :aria-label="`Delete order #${order.id}`"
         @click="emit('delete', order.id)"
       >
-        Delete
+        {{ deleting ? 'Deleting…' : 'Delete' }}
       </button>
     </div>
   </div>
 </template>
 
 <style scoped>
+.action-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.action-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
 .table-row {
   display: grid;
   grid-template-columns:

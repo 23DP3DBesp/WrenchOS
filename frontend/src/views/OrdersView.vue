@@ -1,214 +1,135 @@
 <script setup>
-import { onMounted, ref } from 'vue'
-import axios from 'axios'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { ordersApi, orderStatuses as statuses } from '../services/orders'
 import OrderRow from '../components/OrderRow.vue'
 
 const orders = ref([])
 const showForm = ref(false)
 const editingOrderId = ref(null)
-
 const errorMessage = ref('')
+const fieldErrors = ref({})
+const loadError = ref('')
 const isLoading = ref(false)
 const isSaving = ref(false)
+const deletingOrderId = ref(null)
+const isBusy = computed(() => isLoading.value || isSaving.value || deletingOrderId.value !== null)
+const formElement = ref(null)
+const newOrderButton = ref(null)
 
-const statuses = [
-  'Waiting',
-  'In Progress',
-  'Completed',
-  'Cancelled',
-]
+function emptyOrder() {
+  return { car: '', plate: '', customer: '', description: '', status: 'Waiting', price: null }
+}
+const newOrder = ref(emptyOrder())
 
-const newOrder = ref({
-  car: '',
-  plate: '',
-  customer: '',
-  description: '',
-  status: 'Waiting',
-  price: null,
-})
-
-function resetForm() {
-  newOrder.value = {
-    car: '',
-    plate: '',
-    customer: '',
-    description: '',
-    status: 'Waiting',
-    price: null,
-  }
+function clearFormErrors() {
+  errorMessage.value = ''
+  fieldErrors.value = {}
 }
 
 async function loadOrders() {
-  errorMessage.value = ''
+  if (isLoading.value || isBusy.value) return
+  loadError.value = ''
   isLoading.value = true
-
   try {
-    const response = await axios.get(
-      'http://127.0.0.1:8000/api/orders',
-    )
-
-    orders.value = response.data
-  } catch (error) {
-    console.error(error)
-    errorMessage.value = 'Failed to load orders.'
+    orders.value = await ordersApi.list()
+  } catch {
+    loadError.value = 'Failed to load orders. Check your connection and try again.'
   } finally {
     isLoading.value = false
   }
 }
 
+async function focusForm() {
+  await nextTick()
+  formElement.value?.querySelector('input')?.focus()
+}
+
 function openCreateForm() {
+  if (isBusy.value) return
   editingOrderId.value = null
-  errorMessage.value = ''
-
-  resetForm()
-
+  clearFormErrors()
+  newOrder.value = emptyOrder()
   showForm.value = true
+  focusForm()
 }
 
 function editOrder(order) {
+  if (isBusy.value) return
   editingOrderId.value = order.id
-  errorMessage.value = ''
-
+  clearFormErrors()
   newOrder.value = {
     car: order.car,
     plate: order.plate,
     customer: order.customer,
     description: order.description ?? '',
     status: order.status,
-    price: Number(order.price),
+    price: order.price == null ? null : Number(order.price),
   }
-
   showForm.value = true
+  focusForm()
+}
 
-  window.scrollTo({
-    top: 0,
-    behavior: 'smooth',
-  })
+function resetForm() {
+  showForm.value = false
+  editingOrderId.value = null
+  clearFormErrors()
+  newOrder.value = emptyOrder()
+  nextTick(() => newOrderButton.value?.focus())
 }
 
 function closeForm() {
-  showForm.value = false
-  editingOrderId.value = null
-  errorMessage.value = ''
-
-  resetForm()
+  if (!isBusy.value) resetForm()
 }
 
-async function createOrder() {
-  errorMessage.value = ''
+async function handleSubmit() {
+  if (isBusy.value) return
+  clearFormErrors()
   isSaving.value = true
-
+  const id = editingOrderId.value
+  const { car, plate, customer, description, price, status } = newOrder.value
+  const payload = { car, plate, customer, description, price }
   try {
-    const response = await axios.post(
-      'http://127.0.0.1:8000/api/orders',
-      {
-        car: newOrder.value.car,
-        plate: newOrder.value.plate,
-        customer: newOrder.value.customer,
-        description: newOrder.value.description,
-        price: newOrder.value.price,
-      },
-    )
-
-    orders.value.unshift(response.data)
-
-    closeForm()
-  } catch (error) {
-    console.error(error)
-
-    errorMessage.value =
-      error.response?.data?.message ||
-      'Failed to create order.'
-  } finally {
-    isSaving.value = false
-  }
-}
-
-async function updateOrder() {
-  if (!editingOrderId.value) {
-    return
-  }
-
-  errorMessage.value = ''
-  isSaving.value = true
-
-  try {
-    const response = await axios.put(
-      `http://127.0.0.1:8000/api/orders/${editingOrderId.value}`,
-      {
-        car: newOrder.value.car,
-        plate: newOrder.value.plate,
-        customer: newOrder.value.customer,
-        description: newOrder.value.description,
-        status: newOrder.value.status,
-        price: newOrder.value.price,
-      },
-    )
-
-    const index = orders.value.findIndex(
-      (order) => order.id === editingOrderId.value,
-    )
-
-    if (index !== -1) {
-      orders.value[index] = response.data
+    if (id !== null) {
+      const updated = await ordersApi.update(id, { ...payload, status })
+      orders.value = orders.value.map((order) => (order.id === id ? updated : order))
+    } else {
+      orders.value.unshift(await ordersApi.create(payload))
     }
-
-    closeForm()
+    resetForm()
   } catch (error) {
-    console.error(error)
-
-    errorMessage.value =
-      error.response?.data?.message ||
-      'Failed to update order.'
+    if (error.response?.status === 422) {
+      fieldErrors.value = error.response.data.errors ?? {}
+      errorMessage.value = 'Please check the highlighted fields.'
+    } else {
+      errorMessage.value =
+        error.response?.status === 404
+          ? 'This order no longer exists. Reload the orders before continuing.'
+          : 'Could not save the order. Your entries are still here. Check the order list before retrying if the connection was interrupted.'
+    }
   } finally {
     isSaving.value = false
+    await nextTick()
+    formElement.value?.querySelector('[aria-invalid="true"]')?.focus()
+    if (!showForm.value) newOrderButton.value?.focus()
   }
 }
 
 async function deleteOrder(id) {
-  const confirmed = window.confirm(
-    `Delete order #${id}?`,
-  )
-
-  if (!confirmed) {
-    return
-  }
-
-  errorMessage.value = ''
-
+  if (isBusy.value || !window.confirm(`Delete order #${id}? This cannot be undone.`)) return
+  clearFormErrors()
+  deletingOrderId.value = id
   try {
-    await axios.delete(
-      `http://127.0.0.1:8000/api/orders/${id}`,
-    )
-
-    orders.value = orders.value.filter(
-      (order) => order.id !== id,
-    )
-
-    if (editingOrderId.value === id) {
-      closeForm()
-    }
-  } catch (error) {
-    console.error(error)
-
-    errorMessage.value =
-      error.response?.data?.message ||
-      'Failed to delete order.'
+    await ordersApi.remove(id)
+    orders.value = orders.value.filter((order) => order.id !== id)
+    if (editingOrderId.value === id) resetForm()
+  } catch {
+    errorMessage.value = 'Failed to delete order. Reload the list to check its current state.'
+  } finally {
+    deletingOrderId.value = null
   }
 }
 
-async function handleSubmit() {
-  if (editingOrderId.value) {
-    await updateOrder()
-    return
-  }
-
-  await createOrder()
-}
-
-onMounted(() => {
-  loadOrders()
-})
+onMounted(loadOrders)
 </script>
 
 <template>
@@ -219,18 +140,27 @@ onMounted(() => {
         <p>Manage workshop repair orders</p>
       </div>
 
-      <button
-        class="primary-button"
-        type="button"
-        @click="openCreateForm"
-      >
-        New order
-      </button>
+      <div class="header-actions">
+        <button class="secondary-button" type="button" :disabled="isBusy" @click="loadOrders">
+          Refresh
+        </button>
+        <button
+          ref="newOrderButton"
+          :disabled="isBusy || isLoading"
+          class="primary-button"
+          type="button"
+          @click="openCreateForm"
+        >
+          New order
+        </button>
+      </div>
     </header>
 
     <form
       v-if="showForm"
       class="order-form"
+      ref="formElement"
+      :aria-busy="isSaving"
       @submit.prevent="handleSubmit"
     >
       <div class="form-header">
@@ -239,147 +169,145 @@ onMounted(() => {
             {{ editingOrderId ? 'Edit order' : 'New order' }}
           </h2>
 
-          <p v-if="editingOrderId">
-            Editing order #{{ editingOrderId }}
-          </p>
+          <p v-if="editingOrderId">Editing order #{{ editingOrderId }}</p>
 
-          <p v-else>
-            Add a new repair order to the workshop
-          </p>
+          <p v-else>Add a new repair order to the workshop</p>
         </div>
       </div>
 
-      <div class="form-grid">
+      <fieldset class="form-grid" :disabled="isBusy">
+        <legend class="sr-only">Order information</legend>
         <div class="form-group vehicle-field">
-          <label for="vehicle">
-            Vehicle
-          </label>
+          <label for="vehicle"> Vehicle </label>
 
           <input
             id="vehicle"
+            :aria-invalid="!!fieldErrors.car"
+            :aria-describedby="fieldErrors.car ? 'vehicle-error' : undefined"
             v-model.trim="newOrder.car"
             type="text"
             placeholder="Mercedes-Benz E280"
+            maxlength="255"
             required
-          >
+          />
+          <span v-if="fieldErrors.car" id="vehicle-error" class="field-error">{{
+            fieldErrors.car[0]
+          }}</span>
         </div>
 
         <div class="form-group">
-          <label for="plate">
-            Plate
-          </label>
+          <label for="plate"> Plate </label>
 
           <input
             id="plate"
+            :aria-invalid="!!fieldErrors.plate"
+            :aria-describedby="fieldErrors.plate ? 'plate-error' : undefined"
             v-model.trim="newOrder.plate"
             type="text"
             placeholder="AB-1234"
             maxlength="20"
             required
-          >
+          />
+          <span v-if="fieldErrors.plate" id="plate-error" class="field-error">{{
+            fieldErrors.plate[0]
+          }}</span>
         </div>
 
         <div class="form-group customer-field">
-          <label for="customer">
-            Customer
-          </label>
+          <label for="customer"> Customer </label>
 
           <input
             id="customer"
+            :aria-invalid="!!fieldErrors.customer"
+            :aria-describedby="fieldErrors.customer ? 'customer-error' : undefined"
             v-model.trim="newOrder.customer"
             type="text"
             placeholder="Customer name"
+            maxlength="255"
             required
-          >
+          />
+          <span v-if="fieldErrors.customer" id="customer-error" class="field-error">{{
+            fieldErrors.customer[0]
+          }}</span>
         </div>
 
         <div class="form-group">
-          <label for="price">
-            Price
-          </label>
+          <label for="price"> Price </label>
 
           <input
             id="price"
+            :aria-invalid="!!fieldErrors.price"
+            :aria-describedby="fieldErrors.price ? 'price-error' : undefined"
             v-model.number="newOrder.price"
             type="number"
             placeholder="0.00"
             min="0"
             step="0.01"
             required
-          >
+          />
+          <span v-if="fieldErrors.price" id="price-error" class="field-error">{{
+            fieldErrors.price[0]
+          }}</span>
         </div>
 
-        <div
-          v-if="editingOrderId"
-          class="form-group"
-        >
-          <label for="status">
-            Status
-          </label>
+        <div v-if="editingOrderId" class="form-group">
+          <label for="status"> Status </label>
 
           <select
             id="status"
+            :aria-invalid="!!fieldErrors.status"
+            :aria-describedby="fieldErrors.status ? 'status-error' : undefined"
             v-model="newOrder.status"
           >
-            <option
-              v-for="status in statuses"
-              :key="status"
-              :value="status"
-            >
+            <option v-for="status in statuses" :key="status" :value="status">
               {{ status }}
             </option>
           </select>
+          <span v-if="fieldErrors.status" id="status-error" class="field-error">{{
+            fieldErrors.status[0]
+          }}</span>
         </div>
 
         <div class="form-group description-field">
-          <label for="description">
-            Work description
-          </label>
+          <label for="description"> Work description </label>
 
           <textarea
             id="description"
+            :aria-invalid="!!fieldErrors.description"
+            :aria-describedby="fieldErrors.description ? 'description-error' : undefined"
             v-model.trim="newOrder.description"
             rows="4"
             maxlength="2000"
             placeholder="Describe the work that needs to be done..."
           />
+          <span v-if="fieldErrors.description" id="description-error" class="field-error">{{
+            fieldErrors.description[0]
+          }}</span>
         </div>
-      </div>
+      </fieldset>
 
       <div class="form-actions">
-        <button
-          class="secondary-button"
-          type="button"
-          :disabled="isSaving"
-          @click="closeForm"
-        >
+        <button class="secondary-button" type="button" :disabled="isBusy" @click="closeForm">
           Cancel
         </button>
 
-        <button
-          class="primary-button"
-          type="submit"
-          :disabled="isSaving"
-        >
-          {{
-            isSaving
-              ? 'Saving...'
-              : editingOrderId
-                ? 'Save changes'
-                : 'Create order'
-          }}
+        <button class="primary-button" type="submit" :disabled="isBusy">
+          {{ isSaving ? 'Saving...' : editingOrderId ? 'Save changes' : 'Create order' }}
         </button>
       </div>
     </form>
 
-    <div
-      v-if="errorMessage"
-      class="error-message"
-    >
+    <div v-if="errorMessage" class="error-message" role="alert">
       {{ errorMessage }}
     </div>
 
-    <div class="orders-table-wrapper">
+    <div v-if="loadError" class="error-message" role="alert">
+      {{ loadError }}
+      <button type="button" class="secondary-button" :disabled="isBusy" @click="loadOrders">
+        Retry
+      </button>
+    </div>
+    <div class="orders-table-wrapper" :aria-busy="isLoading">
       <div class="orders-table">
         <div class="table-header">
           <span>Order</span>
@@ -391,26 +319,20 @@ onMounted(() => {
           <span>Actions</span>
         </div>
 
-        <div
-          v-if="isLoading"
-          class="table-message"
-        >
-          Loading orders...
-        </div>
+        <div v-if="isLoading" class="table-message" role="status">Loading orders...</div>
 
         <template v-else>
           <OrderRow
             v-for="order in orders"
             :key="order.id"
             :order="order"
+            :disabled="isBusy || isLoading"
+            :deleting="deletingOrderId === order.id"
             @edit="editOrder"
             @delete="deleteOrder"
           />
 
-          <div
-            v-if="orders.length === 0"
-            class="empty-state"
-          >
+          <div v-if="orders.length === 0 && !loadError" class="empty-state">
             <strong>No orders yet</strong>
             <span>Create your first workshop order.</span>
           </div>
@@ -421,6 +343,36 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.header-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+fieldset.form-grid {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.field-error {
+  color: #b42318;
+  font-size: 12px;
+}
+.form-group [aria-invalid='true'] {
+  border-color: #b42318;
+}
+button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
 .orders-page {
   width: 100%;
 }

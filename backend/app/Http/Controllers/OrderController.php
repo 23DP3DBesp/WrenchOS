@@ -43,6 +43,8 @@ class OrderController extends Controller
                 Rule::in([
                     'Waiting',
                     'In Progress',
+                    'Waiting for Parts',
+                    'Ready',
                     'Completed',
                     'Cancelled',
                 ]),
