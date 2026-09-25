@@ -1,8 +1,7 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useOrdersStore } from '../../stores/orders'
-import { matchesOrder } from '../../services/format'
+import { searchWrenchOS } from '../../services/search'
 import AppIcon from '../common/AppIcon.vue'
 import StatusBadge from '../common/StatusBadge.vue'
 const props = defineProps({ open: Boolean })
@@ -11,39 +10,115 @@ const dialog = ref(null)
 const input = ref(null)
 const query = ref('')
 const selected = ref(0)
-const store = useOrdersStore()
+const data = ref(null)
+const loading = ref(false)
+const error = ref('')
 const router = useRouter()
-const results = computed(() =>
-  store.orders.filter((order) => matchesOrder(order, query.value)).slice(0, 8),
-)
-watch(query, () => {
+let controller
+let timer
+const groups = computed(() => [
+  {
+    key: 'vehicles',
+    label: 'Cars',
+    icon: 'car',
+    items: (data.value?.vehicles ?? []).map((car) => ({
+      key: `car-${car.id}`,
+      title: `${car.make} ${car.model}`,
+      subtitle: [car.plate, car.vin].filter(Boolean).join(' · ') || 'No plate or VIN recorded',
+      to: { name: 'car-detail', params: { id: car.id } },
+    })),
+  },
+  {
+    key: 'clients',
+    label: 'Clients',
+    icon: 'clients',
+    items: (data.value?.clients ?? []).map((client) => ({
+      key: `client-${client.id}`,
+      title: client.name,
+      subtitle:
+        [client.phone, client.email].filter(Boolean).join(' · ') || 'No contact details recorded',
+      to: { name: 'client-detail', params: { id: client.id } },
+    })),
+  },
+  {
+    key: 'orders',
+    label: 'Orders',
+    icon: 'orders',
+    items: (data.value?.orders ?? []).map((order) => ({
+      key: `order-${order.id}`,
+      title: `#${order.id} · ${order.car}`,
+      subtitle:
+        [order.plate, order.customer].filter(Boolean).join(' · ') ||
+        'No plate or customer recorded',
+      status: order.status,
+      to: { name: 'orders', query: { edit: order.id } },
+    })),
+  },
+])
+const results = computed(() => groups.value.flatMap((group) => group.items))
+const active = computed(() => results.value[selected.value])
+const hasMore = computed(() => Object.values(data.value?.has_more ?? {}).some(Boolean))
+function stop() {
+  clearTimeout(timer)
+  controller?.abort()
+}
+function schedule() {
+  stop()
+  data.value = null
+  error.value = ''
   selected.value = 0
-})
+  loading.value = props.open && !!query.value.trim()
+  if (loading.value) timer = setTimeout(search, 250)
+}
+async function search() {
+  stop()
+  if (!props.open || !query.value.trim()) return
+  const request = new AbortController()
+  controller = request
+  loading.value = true
+  error.value = ''
+  try {
+    const result = await searchWrenchOS(query.value.trim(), request.signal)
+    if (!request.signal.aborted) data.value = result
+  } catch (failure) {
+    if (!request.signal.aborted)
+      error.value =
+        failure.response?.status === 422
+          ? 'Use a search of up to 255 characters.'
+          : 'Search is unavailable. Check your connection and try again.'
+  } finally {
+    if (!request.signal.aborted) loading.value = false
+  }
+}
+watch(query, schedule, { flush: 'sync' })
 watch(
   () => props.open,
   async (open) => {
+    stop()
+    data.value = null
+    error.value = ''
+    loading.value = false
+    selected.value = 0
     if (open) {
       query.value = ''
-      selected.value = 0
       dialog.value.showModal()
       await nextTick()
-      input.value.focus()
-      store.load()
-    } else {
-      dialog.value?.close()
-    }
+      input.value?.focus()
+    } else dialog.value?.close()
   },
 )
+onUnmounted(stop)
 function move(direction) {
+  if (loading.value || error.value || !results.value.length) return
   selected.value = Math.max(0, Math.min(results.value.length - 1, selected.value + direction))
   nextTick(() =>
-    document.getElementById(`search-order-${selected.value}`)?.scrollIntoView({ block: 'nearest' }),
+    document.getElementById(`search-${active.value?.key}`)?.scrollIntoView({ block: 'nearest' }),
   )
 }
-function openOrder(order) {
-  if (!order || store.loading || store.error) return
+function openResult() {
+  if (!active.value || loading.value || error.value) return
+  router.push(active.value.to)
   emit('close')
-  router.push({ name: 'orders', query: { edit: order.id } })
 }
 </script>
 <template>
@@ -69,58 +144,121 @@ function openOrder(order) {
       <AppIcon name="search" /><input
         ref="input"
         v-model="query"
-        aria-label="Search orders by number, car, plate or client"
-        placeholder="Order number, car, plate or client…"
+        maxlength="255"
+        aria-label="Search cars, clients and orders"
+        placeholder="Plate, VIN, name, phone or order number…"
         role="combobox"
+        aria-autocomplete="list"
         aria-controls="search-results"
-        :aria-expanded="true"
-        :aria-activedescendant="
-          results[selected] && !store.loading && !store.error
-            ? `search-order-${selected}`
-            : undefined
-        "
+        :aria-expanded="!!data && !loading && !error"
+        :aria-activedescendant="active && !loading && !error ? `search-${active.key}` : undefined"
         autocomplete="off"
         @keydown.down.prevent="move(1)"
         @keydown.up.prevent="move(-1)"
-        @keydown.enter.prevent="openOrder(results[selected])"
+        @keydown.enter.prevent="openResult"
       />
     </div>
-    <p class="search-scope">
-      Search orders by car, plate or client name. You can also search the
-      <RouterLink to="/cars" @click="emit('close')">car directory</RouterLink> or
-      <RouterLink to="/clients" @click="emit('close')">client directory</RouterLink>.
-    </p>
-    <div v-if="store.loading" class="empty-block" role="status">Searching orders…</div>
-    <div v-else-if="store.error" class="empty-block" role="alert">
-      {{ store.error
-      }}<button type="button" class="button secondary" @click="store.load">Retry</button>
+    <p class="search-scope">Find a vehicle, client or order. Open an order to edit it.</p>
+    <div v-if="loading" class="empty-block" role="status">Searching…</div>
+    <div v-else-if="error" class="empty-block" role="alert">
+      <span>{{ error }}</span
+      ><button type="button" class="button secondary" @click="search">Retry</button>
     </div>
-    <div v-else-if="!results.length" class="empty-block">
-      No matching orders.<span>Try a plate, client name or order number.</span>
+    <div v-else-if="!query.trim()" class="empty-block">
+      <strong>What are you looking for?</strong
+      ><span>Enter a plate, VIN, client contact or order number.</span>
     </div>
-    <ul
+    <div v-else-if="data && !results.length" class="empty-block" role="status">
+      No matching results.<span>Try a shorter name, plate or VIN.</span>
+    </div>
+    <div
       id="search-results"
+      class="search-results grouped-results"
       role="listbox"
-      aria-label="Orders"
-      class="search-results"
-      v-show="!store.loading && !store.error"
+      aria-label="Search results"
+      :aria-busy="loading"
+      v-show="data && !loading && !error"
     >
-      <li
-        v-for="(order, index) in results"
-        :id="`search-order-${index}`"
-        :key="order.id"
-        role="option"
-        :aria-selected="index === selected"
-        @click="openOrder(order)"
-      >
-        <AppIcon name="car" /><span
-          ><strong>#{{ order.id }} · {{ order.car }}</strong
-          ><small>{{ order.plate }} · {{ order.customer }}</small></span
-        ><StatusBadge :status="order.status" />
-      </li>
-    </ul>
+      <template v-for="group in groups" :key="group.key">
+        <div v-if="group.items.length" role="group" :aria-labelledby="`search-group-${group.key}`">
+          <h3 :id="`search-group-${group.key}`" class="result-heading">
+            {{ group.label }}
+            <span>{{ group.items.length }}{{ data.has_more[group.key] ? '+' : '' }}</span>
+          </h3>
+          <RouterLink
+            v-for="item in group.items"
+            :id="`search-${item.key}`"
+            :key="item.key"
+            :to="item.to"
+            role="option"
+            :aria-selected="active?.key === item.key"
+            tabindex="-1"
+            class="search-result"
+            @click="emit('close')"
+          >
+            <AppIcon :name="group.icon" /><span class="result-copy"
+              ><strong>{{ item.title }}</strong
+              ><small>{{ item.subtitle }}</small></span
+            ><StatusBadge v-if="item.status" :status="item.status" />
+          </RouterLink>
+        </div>
+      </template>
+    </div>
+    <p v-if="hasMore && !loading && !error" class="search-scope">
+      Showing the first 5 matches per group. Add more detail to narrow your search.
+    </p>
     <footer class="search-footer">
-      <span>↑ ↓ to navigate</span><span>Enter to edit order</span><span>Esc to close</span>
+      <span>↑ ↓ to navigate</span><span>Enter to open</span><span>Esc to close</span>
     </footer>
   </dialog>
 </template>
+<style scoped>
+.grouped-results {
+  margin: 14px 0;
+}
+.result-heading {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--muted);
+  padding: 12px 10px 6px;
+}
+.search-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px;
+  border-radius: 7px;
+  color: inherit;
+}
+.search-result[aria-selected='true'] {
+  background: #ecf3fc;
+}
+.search-result:hover {
+  background: #f1f6fb;
+}
+.result-copy {
+  flex: 1;
+  min-width: 0;
+}
+.result-copy small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 550px) {
+  .search-dialog {
+    margin-top: 5dvh;
+    padding: 16px;
+    max-height: 90dvh;
+  }
+  .search-result {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .search-result > .status-badge {
+    margin-left: 30px;
+  }
+}
+</style>
