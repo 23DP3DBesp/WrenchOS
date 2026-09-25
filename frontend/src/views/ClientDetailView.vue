@@ -47,7 +47,7 @@ async function remove() {
   } catch (failure) {
     deleteError.value =
       failure.response?.status === 409
-        ? 'This client has vehicles. Reassign or unlink them before deleting the client.'
+        ? failure.response.data.message
         : 'Could not delete the client. Please try again.'
   } finally {
     deleting.value = false

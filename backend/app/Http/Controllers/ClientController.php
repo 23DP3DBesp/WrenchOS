@@ -54,6 +54,7 @@ class ClientController extends Controller
     public function destroy(Client $client): Response
     {
         abort_if($client->vehicles()->exists(), 409, 'This client has vehicles. Reassign or unlink them before deleting the client.');
+        abort_if($client->orders()->exists(), 409, 'This client has orders and cannot be deleted.');
         $client->delete();
 
         return response()->noContent();

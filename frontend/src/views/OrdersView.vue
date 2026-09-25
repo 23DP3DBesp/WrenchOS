@@ -3,6 +3,8 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ordersApi, orderStatuses as statuses } from '../services/orders'
 import OrderRow from '../components/OrderRow.vue'
+import VehiclePicker from '../components/cars/VehiclePicker.vue'
+import { vehiclesApi } from '../services/vehicles'
 
 const orders = ref([])
 const showForm = ref(false)
@@ -12,17 +14,32 @@ const fieldErrors = ref({})
 const loadError = ref('')
 const isLoading = ref(false)
 const isSaving = ref(false)
+const isSelecting = ref(false)
+const selectedVehicle = ref(null)
 const deletingOrderId = ref(null)
-const isBusy = computed(() => isLoading.value || isSaving.value || deletingOrderId.value !== null)
+const isBusy = computed(
+  () => isLoading.value || isSaving.value || isSelecting.value || deletingOrderId.value !== null,
+)
 const formElement = ref(null)
 const newOrderButton = ref(null)
 const route = useRoute()
 const router = useRouter()
 
-function applyRouteAction() {
+async function applyRouteAction() {
   if (isBusy.value) return
   if (route.query.new === '1') {
     openCreateForm()
+    if (route.query.vehicle) {
+      isSelecting.value = true
+      try {
+        selectVehicle(await vehiclesApi.get(route.query.vehicle))
+      } catch {
+        errorMessage.value = 'Could not load the selected car. Search for it again before saving.'
+      } finally {
+        isSelecting.value = false
+      }
+    }
+    if (route.name !== 'orders') return
     router.replace({ name: 'orders' })
   } else if (route.query.edit && !loadError.value) {
     const order = orders.value.find((order) => String(order.id) === String(route.query.edit))
@@ -34,9 +51,36 @@ function applyRouteAction() {
 watch(() => [route.query.new, route.query.edit], applyRouteAction)
 
 function emptyOrder() {
-  return { car: '', plate: '', customer: '', description: '', status: 'Waiting', price: null }
+  return {
+    car: '',
+    plate: '',
+    customer: '',
+    description: '',
+    status: 'Waiting',
+    price: null,
+    vehicle_id: null,
+    mileage: null,
+  }
 }
 const newOrder = ref(emptyOrder())
+
+function selectVehicle(vehicle) {
+  selectedVehicle.value = vehicle
+  newOrder.value.vehicle_id = vehicle?.id ?? null
+  if (vehicle) {
+    const original = orders.value.find((order) => order.id === editingOrderId.value)
+    if (original?.vehicle_id === vehicle.id) {
+      newOrder.value.car = original.car
+      newOrder.value.plate = original.plate
+      newOrder.value.customer = original.customer
+      return
+    }
+    newOrder.value.car = `${vehicle.make} ${vehicle.model}`
+    newOrder.value.plate = vehicle.plate || ''
+    newOrder.value.customer = vehicle.client?.name || ''
+    newOrder.value.mileage = vehicle.mileage
+  }
+}
 
 function clearFormErrors() {
   errorMessage.value = ''
@@ -67,6 +111,7 @@ function openCreateForm() {
   editingOrderId.value = null
   clearFormErrors()
   newOrder.value = emptyOrder()
+  selectedVehicle.value = null
   showForm.value = true
   focusForm()
 }
@@ -82,12 +127,18 @@ function editOrder(order) {
     description: order.description ?? '',
     status: order.status,
     price: order.price == null ? null : Number(order.price),
+    vehicle_id: order.vehicle_id ?? null,
+    mileage: order.mileage ?? null,
   }
+  selectedVehicle.value = order.vehicle_id
+    ? { id: order.vehicle_id, make: order.car, model: '', plate: order.plate }
+    : null
   showForm.value = true
   focusForm()
 }
 
 function resetForm() {
+  selectedVehicle.value = null
   showForm.value = false
   editingOrderId.value = null
   clearFormErrors()
@@ -104,8 +155,16 @@ async function handleSubmit() {
   clearFormErrors()
   isSaving.value = true
   const id = editingOrderId.value
-  const { car, plate, customer, description, price, status } = newOrder.value
-  const payload = { car, plate, customer, description, price }
+  const { car, plate, customer, description, price, status, vehicle_id, mileage } = newOrder.value
+  const payload = {
+    car,
+    plate,
+    customer,
+    description,
+    price,
+    vehicle_id,
+    mileage: mileage === '' ? null : mileage,
+  }
   try {
     if (id !== null) {
       const updated = await ordersApi.update(id, { ...payload, status })
@@ -195,6 +254,21 @@ onMounted(loadOrders)
 
       <fieldset class="form-grid" :disabled="isBusy">
         <legend class="sr-only">Order information</legend>
+        <div class="description-field">
+          <VehiclePicker
+            :key="editingOrderId || 'new'"
+            :model-value="selectedVehicle"
+            @update:model-value="selectVehicle"
+          />
+          <p v-if="isSelecting" role="status">Loading selected car…</p>
+          <p v-if="fieldErrors.vehicle_id" class="field-error" role="alert">
+            {{ fieldErrors.vehicle_id[0] }}
+          </p>
+          <p v-if="selectedVehicle" class="card-footnote">
+            Order details below are saved with this order. Editing the car or its owner later will
+            not rewrite them.
+          </p>
+        </div>
         <div class="form-group vehicle-field">
           <label for="vehicle"> Vehicle </label>
 
@@ -206,6 +280,7 @@ onMounted(loadOrders)
             type="text"
             placeholder="Mercedes-Benz E280"
             maxlength="255"
+            :readonly="!!selectedVehicle"
             required
           />
           <span v-if="fieldErrors.car" id="vehicle-error" class="field-error">{{
@@ -223,8 +298,9 @@ onMounted(loadOrders)
             v-model.trim="newOrder.plate"
             type="text"
             placeholder="AB-1234"
-            maxlength="20"
-            required
+            :maxlength="selectedVehicle ? 32 : 20"
+            :readonly="!!selectedVehicle"
+            :required="!selectedVehicle"
           />
           <span v-if="fieldErrors.plate" id="plate-error" class="field-error">{{
             fieldErrors.plate[0]
@@ -242,13 +318,30 @@ onMounted(loadOrders)
             type="text"
             placeholder="Customer name"
             maxlength="255"
-            required
+            :readonly="!!selectedVehicle"
+            :required="!selectedVehicle"
           />
           <span v-if="fieldErrors.customer" id="customer-error" class="field-error">{{
             fieldErrors.customer[0]
           }}</span>
         </div>
 
+        <div class="form-group">
+          <label for="order-mileage">Mileage at intake (km) · Optional</label>
+          <input
+            id="order-mileage"
+            v-model.number="newOrder.mileage"
+            type="number"
+            min="0"
+            max="9999999"
+            step="1"
+            :aria-invalid="!!fieldErrors.mileage"
+            :aria-describedby="fieldErrors.mileage ? 'order-mileage-error' : undefined"
+          />
+          <span v-if="fieldErrors.mileage" id="order-mileage-error" class="field-error">{{
+            fieldErrors.mileage[0]
+          }}</span>
+        </div>
         <div class="form-group">
           <label for="price"> Price </label>
 

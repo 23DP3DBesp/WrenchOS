@@ -55,6 +55,7 @@ class VehicleController extends Controller
 
     public function destroy(Vehicle $vehicle): Response
     {
+        abort_if($vehicle->orders()->exists(), 409, 'This car has orders and cannot be deleted.');
         $vehicle->delete();
 
         return response()->noContent();

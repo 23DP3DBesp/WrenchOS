@@ -18,15 +18,20 @@ const emit = defineEmits(['edit', 'delete'])
     <span class="order-id"> #{{ order.id }} </span>
 
     <strong class="vehicle">
-      {{ order.car }}
+      <RouterLink
+        v-if="order.vehicle_id"
+        :to="{ name: 'car-detail', params: { id: order.vehicle_id } }"
+        >{{ order.car }}</RouterLink
+      >
+      <template v-else>{{ order.car }}</template>
     </strong>
 
     <span class="plate">
-      {{ order.plate }}
+      {{ order.plate || '—' }}
     </span>
 
     <span class="customer">
-      {{ order.customer }}
+      {{ order.customer || 'Not recorded' }}
     </span>
 
     <span>

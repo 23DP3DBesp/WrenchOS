@@ -3,6 +3,7 @@ import { onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { vehiclesApi } from '../services/vehicles'
 import AppIcon from '../components/common/AppIcon.vue'
+import VehicleOrders from '../components/cars/VehicleOrders.vue'
 const route = useRoute()
 const router = useRouter()
 const car = ref(null)
@@ -48,8 +49,11 @@ async function remove() {
   try {
     await vehiclesApi.remove(target.id)
     if (String(route.params.id) === String(target.id)) router.replace({ name: 'cars' })
-  } catch {
-    deleteError.value = 'Could not delete the car. Please try again.'
+  } catch (failure) {
+    deleteError.value =
+      failure.response?.status === 409
+        ? 'This car has orders and cannot be deleted.'
+        : 'Could not delete the car. Please try again.'
   } finally {
     deleting.value = false
   }
@@ -138,15 +142,7 @@ const details = [
           </div>
         </section>
       </div>
-      <section class="card vehicle-related">
-        <header class="card-heading">
-          <h2>Orders & service history</h2>
-          <span class="soon-label">Coming soon</span>
-        </header>
-        <p class="card-footnote">
-          Linked orders and completed repair history will be available in a future update.
-        </p>
-      </section>
+      <VehicleOrders :vehicle-id="car.id" />
       <div v-if="deleteError" class="connection-error" role="alert">{{ deleteError }}</div>
       <footer class="client-detail-footer">
         <span>Vehicle details stay available for future visits.</span

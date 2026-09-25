@@ -12,3 +12,4 @@ Route::delete('/orders/{order}', [OrderController::class, 'destroy']);
 
 Route::apiResource('clients', ClientController::class);
 Route::apiResource('vehicles', VehicleController::class);
+Route::get('/vehicles/{vehicle}/orders', [OrderController::class, 'vehicleOrders']);

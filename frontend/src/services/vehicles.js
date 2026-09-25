@@ -1,6 +1,9 @@
 import api from './api'
 
 export const vehiclesApi = {
+  async orders(id, page = 1, signal) {
+    return (await api.get(`/vehicles/${id}/orders`, { params: { page }, signal })).data
+  },
   async list(params = {}, signal) {
     return (await api.get('/vehicles', { params, signal })).data
   },
