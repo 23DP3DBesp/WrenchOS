@@ -1,71 +1,50 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { RouterView } from 'vue-router'
+import AppSidebar from '../components/layout/AppSidebar.vue'
+import AppTopbar from '../components/layout/AppTopbar.vue'
+import GlobalSearch from '../components/layout/GlobalSearch.vue'
+import AppIcon from '../components/common/AppIcon.vue'
+const searchOpen = ref(false)
+const drawer = ref(null)
+function keyboard(event) {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    drawer.value?.close()
+    searchOpen.value = !searchOpen.value
+  }
+}
+onMounted(() => window.addEventListener('keydown', keyboard))
+onUnmounted(() => window.removeEventListener('keydown', keyboard))
 </script>
-
 <template>
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <div class="app-layout">
-    <aside class="sidebar">
-      <div class="logo">
-        WrenchOS
-      </div>
-
-      <nav class="navigation">
-        <RouterLink to="/">Dashboard</RouterLink>
-        <RouterLink to="/orders">Orders</RouterLink>
-        <RouterLink to="/cars">Cars</RouterLink>
-        <RouterLink to="/clients">Clients</RouterLink>
-      </nav>
-    </aside>
-
-    <main class="content">
-      <RouterView />
-    </main>
+    <aside class="desktop-sidebar"><AppSidebar /></aside>
+    <dialog
+      ref="drawer"
+      class="navigation-drawer"
+      aria-label="Navigation"
+      @click="
+        (event) => {
+          if (event.target === drawer) drawer.close()
+        }
+      "
+    >
+      <button
+        type="button"
+        class="drawer-close icon-button"
+        aria-label="Close navigation"
+        @click="drawer.close()"
+      >
+        <AppIcon name="close" />
+      </button>
+      <AppSidebar @navigate="drawer.close()" />
+    </dialog>
+    <div class="app-workspace">
+      <AppTopbar @search="searchOpen = true" @menu="drawer.showModal()" />
+      <main id="main-content" class="content" tabindex="-1"><RouterView /></main>
+    </div>
+    <GlobalSearch :open="searchOpen" @close="searchOpen = false" />
   </div>
 </template>
-
-<style scoped>
-.app-layout {
-  display: flex;
-  min-height: 100vh;
-}
-
-.sidebar {
-  width: 240px;
-  padding: 24px;
-  border-right: 1px solid #e5e5e5;
-}
-
-.logo {
-  margin-bottom: 40px;
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.navigation {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.navigation a {
-  padding: 10px 12px;
-  color: #555;
-  text-decoration: none;
-  border-radius: 8px;
-}
-
-.navigation a:hover {
-  background: #f5f5f5;
-  color: #111;
-}
-
-.navigation a.router-link-active {
-  background: #111;
-  color: #fff;
-}
-
-.content {
-  flex: 1;
-  padding: 32px;
-}
-</style>

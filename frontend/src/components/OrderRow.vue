@@ -1,4 +1,6 @@
 <script setup>
+import StatusBadge from './common/StatusBadge.vue'
+import { money } from '../services/format'
 defineProps({
   disabled: Boolean,
   deleting: Boolean,
@@ -28,12 +30,10 @@ const emit = defineEmits(['edit', 'delete'])
     </span>
 
     <span>
-      <span class="status">
-        {{ order.status }}
-      </span>
+      <StatusBadge :status="order.status" />
     </span>
 
-    <span class="price"> €{{ Number(order.price).toFixed(2) }} </span>
+    <span class="price"> {{ money(order.price) }} </span>
 
     <div class="actions">
       <button
@@ -75,7 +75,7 @@ const emit = defineEmits(['edit', 'delete'])
     minmax(180px, 1.5fr)
     minmax(100px, 1fr)
     minmax(140px, 1fr)
-    minmax(110px, 1fr)
+    minmax(145px, 1fr)
     90px
     150px;
 
@@ -85,7 +85,7 @@ const emit = defineEmits(['edit', 'delete'])
   min-height: 64px;
   padding: 12px 20px;
 
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border);
 
   font-size: 14px;
 
@@ -93,11 +93,11 @@ const emit = defineEmits(['edit', 'delete'])
 }
 
 .table-row:hover {
-  background: #fafafa;
+  background: #f8faff;
 }
 
 .order-id {
-  color: #777;
+  color: var(--muted);
 }
 
 .vehicle {
@@ -113,21 +113,6 @@ const emit = defineEmits(['edit', 'delete'])
   overflow: hidden;
 
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.status {
-  display: inline-flex;
-  align-items: center;
-
-  padding: 5px 9px;
-
-  border: 1px solid #e5e5e5;
-  border-radius: 999px;
-
-  background: #fafafa;
-
-  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -166,5 +151,13 @@ const emit = defineEmits(['edit', 'delete'])
 
 .delete-button:hover {
   border-color: #ccc;
+}
+</style>
+
+<style scoped>
+.delete-button:hover:not(:disabled) {
+  color: #b42318;
+  border-color: #e5b6b0;
+  background: #fff5f4;
 }
 </style>

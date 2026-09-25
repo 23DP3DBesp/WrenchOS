@@ -1,5 +1,6 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ordersApi, orderStatuses as statuses } from '../services/orders'
 import OrderRow from '../components/OrderRow.vue'
 
@@ -15,6 +16,22 @@ const deletingOrderId = ref(null)
 const isBusy = computed(() => isLoading.value || isSaving.value || deletingOrderId.value !== null)
 const formElement = ref(null)
 const newOrderButton = ref(null)
+const route = useRoute()
+const router = useRouter()
+
+function applyRouteAction() {
+  if (isBusy.value) return
+  if (route.query.new === '1') {
+    openCreateForm()
+    router.replace({ name: 'orders' })
+  } else if (route.query.edit && !loadError.value) {
+    const order = orders.value.find((order) => String(order.id) === String(route.query.edit))
+    if (order) editOrder(order)
+    else errorMessage.value = 'This order could not be found. Refresh to check the latest orders.'
+    router.replace({ name: 'orders' })
+  }
+}
+watch(() => [route.query.new, route.query.edit], applyRouteAction)
 
 function emptyOrder() {
   return { car: '', plate: '', customer: '', description: '', status: 'Waiting', price: null }
@@ -36,6 +53,7 @@ async function loadOrders() {
     loadError.value = 'Failed to load orders. Check your connection and try again.'
   } finally {
     isLoading.value = false
+    applyRouteAction()
   }
 }
 
@@ -383,7 +401,7 @@ button:focus-visible {
   justify-content: space-between;
   gap: 24px;
 
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .page-header h1 {
@@ -397,7 +415,7 @@ button:focus-visible {
 .page-header p {
   margin: 6px 0 0;
 
-  color: #777;
+  color: var(--muted);
   font-size: 14px;
 }
 
@@ -420,14 +438,14 @@ button:focus-visible {
 }
 
 .primary-button {
-  border: 1px solid #111;
+  border: 1px solid #1763b4;
 
   color: #fff;
-  background: #111;
+  background: #1763b4;
 }
 
 .primary-button:hover:not(:disabled) {
-  background: #292929;
+  background: #124f92;
 }
 
 .secondary-button {
@@ -439,7 +457,7 @@ button:focus-visible {
 
 .secondary-button:hover:not(:disabled) {
   border-color: #ccc;
-  background: #f7f7f7;
+  background: #f7f9fb;
 }
 
 .primary-button:disabled,
@@ -452,10 +470,10 @@ button:focus-visible {
   margin-bottom: 24px;
   padding: 22px;
 
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--border);
   border-radius: 12px;
 
-  background: #fafafa;
+  background: #fff;
 }
 
 .form-header {
@@ -472,7 +490,7 @@ button:focus-visible {
 .form-header p {
   margin: 5px 0 0;
 
-  color: #777;
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -480,7 +498,7 @@ button:focus-visible {
   display: grid;
   grid-template-columns:
     minmax(180px, 1.5fr)
-    minmax(120px, 1fr)
+    minmax(145px, 1fr)
     minmax(180px, 1.25fr)
     minmax(110px, 0.75fr)
     minmax(140px, 0.9fr);
@@ -560,11 +578,11 @@ button:focus-visible {
   margin-bottom: 18px;
   padding: 12px 14px;
 
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--border);
   border-radius: 8px;
 
   color: #444;
-  background: #fafafa;
+  background: #fff;
 
   font-size: 14px;
 }
@@ -573,7 +591,7 @@ button:focus-visible {
   width: 100%;
   overflow-x: auto;
 
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--border);
   border-radius: 12px;
 
   background: #fff;
@@ -590,7 +608,7 @@ button:focus-visible {
     minmax(180px, 1.5fr)
     minmax(100px, 1fr)
     minmax(140px, 1fr)
-    minmax(120px, 1fr)
+    minmax(145px, 1fr)
     90px
     150px;
 
@@ -599,8 +617,8 @@ button:focus-visible {
 
   padding: 14px 20px;
 
-  color: #777;
-  background: #f7f7f7;
+  color: var(--muted);
+  background: #f7f9fb;
 
   font-size: 13px;
   font-weight: 500;
@@ -610,7 +628,7 @@ button:focus-visible {
 .empty-state {
   padding: 56px 20px;
 
-  color: #777;
+  color: var(--muted);
   text-align: center;
   font-size: 14px;
 }
