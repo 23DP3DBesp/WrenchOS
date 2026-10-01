@@ -4,12 +4,14 @@ import { useRoute } from 'vue-router'
 import { ordersApi, orderStatuses } from '../services/orders'
 import { localeTag } from '../services/preferences'
 import { money } from '../services/format'
+import OrderParts from '../components/orders/OrderParts.vue'
 import StatusBadge from '../components/common/StatusBadge.vue'
 import AppIcon from '../components/common/AppIcon.vue'
 const route = useRoute()
 const order = ref(null)
 const loading = ref(false)
 const saving = ref(false)
+const partsBusy = ref(false)
 const error = ref('')
 const statusError = ref('')
 const saved = ref(false)
@@ -96,11 +98,16 @@ onUnmounted(() => {
         </div>
         <div class="resource-actions">
           <StatusBadge :status="order.status" /><RouterLink
-            v-if="!saving"
+            v-if="!saving && !partsBusy"
             :to="{ name: 'orders', query: { edit: order.id } }"
             class="button secondary"
             >{{ $t('Edit order') }}</RouterLink
-          ><button type="button" class="button secondary" :disabled="saving" @click="load">
+          ><button
+            type="button"
+            class="button secondary"
+            :disabled="saving || partsBusy"
+            @click="load"
+          >
             {{ $t('Refresh') }}
           </button>
         </div>
@@ -177,6 +184,7 @@ onUnmounted(() => {
             </header>
             <p>{{ order.description || $t('No description') }}</p>
           </section>
+          <OrderParts :key="order.id" :order-id="order.id" @busy="partsBusy = $event" />
         </div>
         <aside class="order-detail-summary" :aria-label="$t('Order summary')">
           <section class="card">
@@ -200,14 +208,20 @@ onUnmounted(() => {
               </button>
             </form>
             <p v-if="statusError" class="field-error" role="alert">{{ $t(statusError) }}</p>
-            <p v-if="saved" class="card-footnote" role="status">{{ $t('Status saved.') }}</p>
+            <Transition name="feedback"
+              ><p v-if="saved" class="save-feedback" role="status">
+                <AppIcon name="check" />{{ $t('Status saved.') }}
+              </p></Transition
+            >
           </section>
           <section class="card">
             <header class="card-heading">
               <h2>{{ $t('Total') }}</h2>
             </header>
             <strong class="order-total">{{ money(order.price) }}</strong>
-            <p class="card-footnote">{{ $t('Amount entered for this order.') }}</p>
+            <p class="card-footnote">
+              {{ $t('Manually entered order total. Parts are recorded separately at this stage.') }}
+            </p>
           </section>
           <section class="card">
             <header class="card-heading">

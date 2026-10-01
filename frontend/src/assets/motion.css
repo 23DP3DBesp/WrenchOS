@@ -1,0 +1,148 @@
+:root {
+  --motion-fast: 120ms;
+  --motion-normal: 180ms;
+  --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal-enter-active,
+.reveal-leave-active,
+.feedback-enter-active,
+.feedback-leave-active,
+.part-list-enter-active,
+.part-list-leave-active {
+  transition:
+    opacity var(--motion-normal) ease,
+    transform var(--motion-normal) var(--motion-ease);
+}
+.reveal-enter-from,
+.reveal-leave-to,
+.part-list-enter-from,
+.part-list-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.feedback-enter-from,
+.feedback-leave-to {
+  opacity: 0;
+  transform: translateY(3px);
+}
+.reveal-leave-active,
+.part-list-leave-active {
+  pointer-events: none;
+}
+.status-change-enter-active,
+.status-change-leave-active {
+  transition:
+    opacity 90ms ease,
+    transform 90ms ease;
+}
+.status-change-enter-from {
+  opacity: 0;
+  transform: translateY(3px);
+}
+.status-change-leave-to {
+  opacity: 0;
+  transform: translateY(-3px);
+}
+.button,
+.primary-button,
+.secondary-button,
+.icon-button,
+.quick-action {
+  transition:
+    transform var(--motion-fast) ease,
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
+}
+.button:not(:disabled):active,
+.primary-button:not(:disabled):active,
+.secondary-button:not(:disabled):active,
+.icon-button:not(:disabled):active {
+  transform: scale(0.98);
+}
+@media (hover: hover) and (pointer: fine) {
+  .quick-action:not(:disabled):hover {
+    transform: translateY(-2px);
+  }
+}
+.search-dialog[open] {
+  animation: dialog-in var(--motion-normal) var(--motion-ease);
+}
+.navigation-drawer[open] {
+  animation: drawer-in var(--motion-normal) var(--motion-ease);
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.save-feedback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #087750;
+  background: #e6f5ef;
+  border-radius: 7px;
+  padding: 10px 12px;
+  margin: 12px 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.save-feedback .app-icon {
+  width: 17px;
+  height: 17px;
+}
+[data-theme='dark'] .save-feedback {
+  color: #77ddaf;
+  background: #153e34;
+}
+.busy-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: busy-spin 700ms linear infinite;
+}
+@keyframes busy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  .button:active,
+  .primary-button:active,
+  .secondary-button:active,
+  .icon-button:active,
+  .quick-action:hover {
+    transform: none !important;
+  }
+}
+
+[data-theme='dark'] .button.danger:hover:not(:disabled) {
+  background: #40282b;
+}

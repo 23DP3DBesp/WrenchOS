@@ -10,5 +10,9 @@ const tones = {
 }
 </script>
 <template>
-  <span class="status-badge" :class="`tone-${tones[status] || 'neutral'}`">{{ $t(status) }}</span>
+  <Transition name="status-change" mode="out-in"
+    ><span :key="status" class="status-badge" :class="`tone-${tones[status] || 'neutral'}`">{{
+      $t(status)
+    }}</span></Transition
+  >
 </template>

@@ -21,3 +21,5 @@ app.use(router)
 app.mount('#app')
 
 import './assets/theme.css'
+
+import './assets/motion.css'

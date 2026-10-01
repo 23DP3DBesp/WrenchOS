@@ -45,6 +45,10 @@ export function validationMessage(message) {
     car: 'Автомобиль',
     customer: 'Клиент',
     price: 'Стоимость',
+    'purchase price': 'Закупочная цена',
+    'customer price': 'Цена клиенту',
+    'part number': 'Артикул',
+    note: 'Примечание',
     description: 'Описание',
     'customer request': 'Обращение клиента',
     status: 'Статус',
@@ -62,6 +66,10 @@ export function validationMessage(message) {
     if (rule === 'format is invalid') return `${label}: неверный формат.`
     const max = rule.match(/^must not be greater than (\d+) characters$/)
     if (max) return `${label}: не более ${max[1]} символов.`
+    if (rule === 'must have between 0 and 2 decimal places')
+      return `${label}: не более двух знаков после запятой.`
+    const numericMax = rule.match(/^must not be greater than ([\d.]+)$/)
+    if (numericMax) return `${label}: значение не больше ${numericMax[1]}.`
     const range = rule.match(/^must be between (\d+) and (\d+)$/)
     if (range) return `${label}: допустимо от ${range[1]} до ${range[2]}.`
     const min = rule.match(/^must be at least (\d+)$/)
