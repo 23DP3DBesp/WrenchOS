@@ -7,10 +7,17 @@ import { createPinia } from 'pinia'
 
 import App from './App.vue'
 import router from './router'
+import { t, km, validationMessage, countLabel } from './services/preferences'
 
 const app = createApp(App)
+app.config.globalProperties.$t = t
+app.config.globalProperties.$km = km
+app.config.globalProperties.$error = validationMessage
+app.config.globalProperties.$countLabel = countLabel
 
 app.use(createPinia())
 app.use(router)
 
 app.mount('#app')
+
+import './assets/theme.css'

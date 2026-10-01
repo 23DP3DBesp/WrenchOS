@@ -1,6 +1,8 @@
 <script setup>
 defineProps({ name: { type: String, default: 'car' } })
 const paths = {
+  moon: 'M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z',
+  sun: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1 1 M18 18l1 1 M5 19l1-1 M18 6l1-1',
   dashboard: 'M3 10h18v11H3z M2 10l3-7h14l3 7 M8 21v-7h8v7',
   orders: 'M9 4H5v17h14V4h-4 M9 2h6v5H9z M8 11h8 M8 15h8',
   car: 'M3 11l2-6h14l2 6 M3 11h18v8H3z M5 19v2 M19 19v2 M6 15h2 M16 15h2',

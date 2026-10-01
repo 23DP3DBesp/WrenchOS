@@ -1,4 +1,5 @@
 <script setup>
+import { localeTag } from '../services/preferences'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useOrdersStore } from '../stores/orders'
 import { eventDate } from '../services/format'
@@ -27,7 +28,7 @@ const greeting = computed(() =>
       : 'Good evening',
 )
 const date = computed(() =>
-  now.value.toLocaleDateString('en-GB', {
+  now.value.toLocaleDateString(localeTag(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -75,19 +76,19 @@ const stats = computed(() => [
   <section>
     <header class="dashboard-header">
       <div>
-        <h1>{{ greeting }}</h1>
-        <p>Here's what's happening at your workshop today.</p>
+        <h1>{{ $t(greeting) }}</h1>
+        <p>{{ $t("Here's what's happening at your workshop today.") }}</p>
       </div>
       <time :datetime="now.toISOString()">{{ date }}</time>
     </header>
     <div v-if="store.error" class="connection-error" role="alert">
       <AppIcon name="warning" /><span
-        >{{ store.error
-        }}<small v-if="store.loaded"
-          >Previously loaded information is hidden until connection is restored.</small
-        ></span
+        >{{ $t(store.error)
+        }}<small v-if="store.loaded">
+          {{ $t('Previously loaded information is hidden until connection is restored.') }}
+        </small></span
       ><button class="button secondary" type="button" :disabled="store.loading" @click="store.load">
-        Retry
+        {{ $t('Retry') }}
       </button>
     </div>
     <div class="dashboard-grid" :aria-busy="store.loading">
@@ -102,12 +103,12 @@ const stats = computed(() => [
         </div>
         <div v-if="store.loading" class="card loading-card" role="status">
           <span class="skeleton wide"></span><span v-for="n in 4" :key="n" class="skeleton"></span
-          ><span class="sr-only">Loading workshop orders…</span>
+          ><span class="sr-only"> {{ $t('Loading workshop orders…') }} </span>
         </div>
         <div v-else-if="store.error" class="card empty-block unavailable-card">
           <AppIcon name="orders" />
-          <h2>Workshop data is unavailable</h2>
-          <span>Reconnect to see current orders and workshop activity.</span>
+          <h2>{{ $t('Workshop data is unavailable') }}</h2>
+          <span> {{ $t('Reconnect to see current orders and workshop activity.') }} </span>
         </div>
         <template v-else-if="store.loaded"><DashboardOrders :orders="active" /></template>
         <QuickActions />
@@ -115,25 +116,30 @@ const stats = computed(() => [
           <RecentActivity :orders="activity" /><QuickSearch :orders="store.orders" />
         </div>
       </div>
-      <aside class="dashboard-secondary" aria-label="Workshop overview">
+      <aside class="dashboard-secondary" :aria-label="$t('Workshop overview')">
         <section class="card appointments-card">
           <header class="card-heading">
-            <h2>Today's appointments</h2>
-            <span class="soon-label">Coming soon</span>
+            <h2>{{ $t("Today's appointments") }}</h2>
+            <span class="soon-label"> {{ $t('Coming soon') }} </span>
           </header>
           <div class="empty-block compact-empty">
             <span class="empty-icon"><AppIcon name="calendar" /></span
-            ><strong>A clear start to every visit</strong
-            ><span>Vehicle arrival bookings will appear here when the calendar is connected.</span>
+            ><strong> {{ $t('A clear start to every visit') }} </strong
+            ><span>
+              {{ $t('Vehicle arrival bookings will appear here when the calendar is connected.') }}
+            </span>
           </div>
         </section>
         <NeedsAttention v-if="store.loaded && !store.error && !store.loading" :orders="attention" />
         <section class="workshop-note">
-          <span class="eyebrow">WRENCHOS · YOUR WORKSHOP</span><AppIcon name="car" />
-          <h2>Keep every<br />mile in history.</h2>
-          <p>Every repair starts with a clear record.</p>
-          <RouterLink :to="{ name: 'orders', query: { new: '1' } }"
-            >Create an order <AppIcon name="arrow"
+          <span class="eyebrow"> {{ $t('WRENCHOS · YOUR WORKSHOP') }} </span><AppIcon name="car" />
+          <h2>
+            {{ $t('Keep every') }} <br />
+            {{ $t('mile in history.') }}
+          </h2>
+          <p>{{ $t('Every repair starts with a clear record.') }}</p>
+          <RouterLink :to="{ name: 'orders', query: { new: '1' } }">
+            {{ $t('Create an order') }} <AppIcon name="arrow"
           /></RouterLink>
         </section>
       </aside>

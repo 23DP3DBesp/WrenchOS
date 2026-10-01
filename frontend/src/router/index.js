@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AppLayout from '../layouts/AppLayout.vue'
 import DashboardView from '../views/DashboardView.vue'
+import OrderDetailView from '../views/OrderDetailView.vue'
 import OrdersView from '../views/OrdersView.vue'
 import ClientsView from '../views/ClientsView.vue'
 import ClientEditorView from '../views/ClientEditorView.vue'
@@ -26,6 +27,7 @@ const router = createRouter({
           name: 'orders',
           component: OrdersView,
         },
+        { path: 'orders/:id', name: 'order-detail', component: OrderDetailView },
         { path: 'clients', name: 'clients', component: ClientsView },
         { path: 'clients/new', name: 'client-new', component: ClientEditorView },
         { path: 'clients/:id', name: 'client-detail', component: ClientDetailView },

@@ -45,13 +45,13 @@
 .owner-option {
   width: 100%;
   text-align: left;
-  background: white;
+  background: var(--surface);
   border: 0;
   border-bottom: 1px solid var(--border);
   padding: 12px;
   display: grid;
   gap: 4px;
-  color: #111827;
+  color: var(--text);
   cursor: pointer;
 }
 .owner-option:hover {
@@ -106,7 +106,7 @@
   align-items: center;
   gap: 14px;
   padding: 16px 0;
-  color: #111827;
+  color: var(--text);
 }
 .linked-vehicles small {
   display: block;

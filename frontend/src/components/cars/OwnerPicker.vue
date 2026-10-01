@@ -40,28 +40,33 @@ onUnmounted(() => controller?.abort())
           modelValue.phone || modelValue.email || `Client #${modelValue.id}`
         }}</small></span
       >
-      <button type="button" class="button secondary" @click="select(null)">Unlink</button>
+      <button type="button" class="button secondary" @click="select(null)">
+        {{ $t('Unlink') }}
+      </button>
     </div>
-    <p v-else class="card-footnote">No owner linked. You can add one now or later.</p>
-    <label for="owner-search">Find an existing client</label>
+    <p v-else class="card-footnote">{{ $t('No owner linked. You can add one now or later.') }}</p>
+    <label for="owner-search"> {{ $t('Find an existing client') }} </label>
     <div class="owner-search">
       <input
         id="owner-search"
         v-model="search"
         maxlength="255"
-        placeholder="Name, phone or email"
+        :placeholder="$t('Name, phone or email')"
         @keydown.enter.prevent="find()"
       />
       <button type="button" class="button secondary" :disabled="loading" @click="find()">
-        Search
+        {{ $t('Search') }}
       </button>
     </div>
-    <p v-if="loading" role="status" class="card-footnote">Loading clients…</p>
-    <p v-else-if="error" role="alert" class="field-error">{{ error }}</p>
+    <p v-if="loading" role="status" class="card-footnote">{{ $t('Loading clients…') }}</p>
+    <p v-else-if="error" role="alert" class="field-error">{{ $t(error) }}</p>
     <div v-else-if="results" class="owner-results">
       <p v-if="!results.data.length" class="card-footnote">
-        No matching clients. Create a client in the Clients section, or save this car without an
-        owner.
+        {{
+          $t(
+            'No matching clients. Create a client in the Clients section, or save this car without an owner.',
+          )
+        }}
       </p>
       <button
         v-for="client in results.data"
@@ -80,7 +85,7 @@ onUnmounted(() => controller?.abort())
           :disabled="results.current_page <= 1"
           @click="find(results.current_page - 1)"
         >
-          Previous
+          {{ $t('Previous') }}
         </button>
         <span>{{ results.current_page }} / {{ results.last_page }}</span>
         <button
@@ -89,7 +94,7 @@ onUnmounted(() => controller?.abort())
           :disabled="results.current_page >= results.last_page"
           @click="find(results.current_page + 1)"
         >
-          Next
+          {{ $t('Next') }}
         </button>
       </div>
     </div>

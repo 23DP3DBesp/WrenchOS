@@ -10,5 +10,5 @@ const tones = {
 }
 </script>
 <template>
-  <span class="status-badge" :class="`tone-${tones[status] || 'neutral'}`">{{ status }}</span>
+  <span class="status-badge" :class="`tone-${tones[status] || 'neutral'}`">{{ $t(status) }}</span>
 </template>

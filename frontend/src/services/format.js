@@ -1,6 +1,7 @@
-const currency = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' })
+import { localeTag } from './preferences'
+const currency = () => new Intl.NumberFormat(localeTag(), { style: 'currency', currency: 'EUR' })
 export function money(value) {
-  return value == null || !Number.isFinite(Number(value)) ? '—' : currency.format(Number(value))
+  return value == null || !Number.isFinite(Number(value)) ? '—' : currency().format(Number(value))
 }
 export function eventDate(value) {
   const date = new Date(value)

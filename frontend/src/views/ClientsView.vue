@@ -1,4 +1,5 @@
 <script setup>
+import { localeTag } from '../services/preferences'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { clientsApi } from '../services/clients'
@@ -57,64 +58,70 @@ function clearSearch() {
   else router.push({ name: 'clients' })
 }
 const added = (value) =>
-  new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  new Date(value).toLocaleDateString(localeTag(), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 </script>
 <template>
   <section>
     <header class="resource-header">
       <div>
-        <h1>Clients</h1>
-        <p>Your workshop's people and contact details.</p>
+        <h1>{{ $t('Clients') }}</h1>
+        <p>{{ $t("Your workshop's people and contact details.") }}</p>
       </div>
       <RouterLink :to="{ name: 'client-new' }" class="button primary"
-        ><AppIcon name="plus" />Add client</RouterLink
-      >
+        ><AppIcon name="plus" /> {{ $t('Add client') }}
+      </RouterLink>
     </header>
     <section class="card client-directory" :aria-busy="loading">
       <form class="client-search-bar" role="search" @submit.prevent="findClients">
         <label class="search-field"
-          ><AppIcon name="search" /><span class="sr-only"
-            >Search clients by name, phone, email or vehicle plate</span
+          ><AppIcon name="search" /><span class="sr-only">
+            {{ $t('Search clients by name, phone, email or vehicle plate') }} </span
           ><input
             v-model="search"
             maxlength="255"
-            placeholder="Name, phone, email or vehicle plate…"
+            :placeholder="$t('Name, phone, email or vehicle plate…')"
         /></label>
-        <button type="submit" class="button secondary">Search</button
+        <button type="submit" class="button secondary">{{ $t('Search') }}</button
         ><button v-if="query || search" type="button" class="button secondary" @click="clearSearch">
-          Clear
+          {{ $t('Clear') }}
         </button>
       </form>
-      <div v-if="loading" class="empty-block" role="status">Loading clients…</div>
+      <div v-if="loading" class="empty-block" role="status">{{ $t('Loading clients…') }}</div>
       <div v-else-if="error" class="empty-block" role="alert">
-        <AppIcon name="warning" /><strong>{{ error }}</strong
-        ><button type="button" class="button secondary" @click="load">Retry</button>
+        <AppIcon name="warning" /><strong>{{ $t(error) }}</strong
+        ><button type="button" class="button secondary" @click="load">{{ $t('Retry') }}</button>
       </div>
       <template v-else-if="data">
         <div v-if="!data.data.length" class="empty-block">
           <span class="empty-icon"><AppIcon name="clients" /></span
-          ><strong>{{ query ? 'No matching clients' : 'No clients yet' }}</strong
+          ><strong>{{ query ? $t('No matching clients') : $t('No clients yet') }}</strong
           ><span>{{
             query
-              ? 'Try a different name, phone number, email or vehicle plate.'
-              : 'Add your first client to keep their contact details in one place.'
+              ? $t('Try a different name, phone number, email or vehicle plate.')
+              : $t('Add your first client to keep their contact details in one place.')
           }}</span
           ><button v-if="page > 1" class="button secondary" type="button" @click="goToPage(1)">
-            Back to first page</button
-          ><RouterLink v-else-if="!query" :to="{ name: 'client-new' }" class="button secondary"
-            >Add client</RouterLink
-          >
+            {{ $t('Back to first page') }}</button
+          ><RouterLink v-else-if="!query" :to="{ name: 'client-new' }" class="button secondary">
+            {{ $t('Add client') }}
+          </RouterLink>
         </div>
         <div v-else class="table-scroll">
           <table class="dashboard-table clients-table">
             <thead>
               <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Phone</th>
-                <th scope="col">Email</th>
-                <th scope="col">Vehicles</th>
-                <th scope="col">Added</th>
-                <th scope="col"><span class="sr-only">Open client</span></th>
+                <th scope="col">{{ $t('Name') }}</th>
+                <th scope="col">{{ $t('Phone') }}</th>
+                <th scope="col">{{ $t('Email') }}</th>
+                <th scope="col">{{ $t('Vehicles') }}</th>
+                <th scope="col">{{ $t('Added') }}</th>
+                <th scope="col">
+                  <span class="sr-only"> {{ $t('Open client') }} </span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -135,7 +142,7 @@ const added = (value) =>
                   <RouterLink
                     :to="{ name: 'client-detail', params: { id: client.id } }"
                     class="icon-button"
-                    :aria-label="`Open client ${client.name}`"
+                    :aria-label="$t('Open client {name}', { name: client.name })"
                     ><AppIcon name="chevron"
                   /></RouterLink>
                 </td>
@@ -145,25 +152,25 @@ const added = (value) =>
         </div>
         <footer class="client-pagination">
           <span
-            >{{ data.total }} {{ data.total === 1 ? 'client' : 'clients'
-            }}{{ query ? ' found' : '' }}</span
+            >{{ data.total }} {{ $countLabel(data.total, 'client')
+            }}{{ query ? ' · ' + $t('found') : '' }}</span
           >
-          <nav v-if="data.last_page > 1" aria-label="Client pages">
+          <nav v-if="data.last_page > 1" :aria-label="$t('Client pages')">
             <button
               type="button"
               class="button secondary"
               :disabled="page <= 1"
               @click="goToPage(page - 1)"
             >
-              Previous</button
-            ><span>Page {{ page }} of {{ data.last_page }}</span
+              {{ $t('Previous') }}</button
+            ><span> {{ $t('Page') }} {{ page }} {{ $t('of') }} {{ data.last_page }}</span
             ><button
               type="button"
               class="button secondary"
               :disabled="page >= data.last_page"
               @click="goToPage(page + 1)"
             >
-              Next
+              {{ $t('Next') }}
             </button>
           </nav>
         </footer>

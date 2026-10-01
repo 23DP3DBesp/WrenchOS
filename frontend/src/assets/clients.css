@@ -31,7 +31,7 @@
 }
 .button.danger {
   color: #b42318;
-  background: white;
+  background: var(--surface);
   border-color: #e8c8c3;
 }
 .button.danger:hover:not(:disabled) {
@@ -39,7 +39,7 @@
 }
 .back-link {
   display: inline-flex;
-  color: #526681;
+  color: var(--muted);
   font-size: 12px;
   margin-bottom: 22px;
 }
@@ -117,8 +117,8 @@
   border: 1px solid #dce3ec;
   border-radius: 7px;
   padding: 10px 12px;
-  background: white;
-  color: #172233;
+  background: var(--surface);
+  color: var(--text);
   min-width: 0;
 }
 .client-field input[aria-invalid='true'] {

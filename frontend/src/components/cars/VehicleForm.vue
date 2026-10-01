@@ -60,16 +60,16 @@ async function save() {
 <template>
   <form ref="element" class="card client-form" :aria-busy="busy" @submit.prevent="save">
     <header class="card-heading">
-      <h2>Vehicle information</h2>
-      <span class="eyebrow">* Required</span>
+      <h2>{{ $t('Vehicle information') }}</h2>
+      <span class="eyebrow"> {{ $t('* Required') }} </span>
     </header>
-    <div v-if="message" class="connection-error" role="alert">{{ message }}</div>
+    <div v-if="message" class="connection-error" role="alert">{{ $t(message) }}</div>
     <fieldset :disabled="busy" class="client-fields vehicle-fields">
-      <legend class="sr-only">Vehicle information</legend>
+      <legend class="sr-only">{{ $t('Vehicle information') }}</legend>
       <div v-for="field in fields" :key="field.name" class="client-field">
         <label :for="`vehicle-${field.name}`"
-          >{{ field.label }} <span v-if="field.required">*</span
-          ><small v-else>Optional</small></label
+          >{{ $t(field.label) }} <span v-if="field.required">*</span
+          ><small v-else> {{ $t('Optional') }} </small></label
         >
         <input
           :id="`vehicle-${field.name}`"
@@ -84,23 +84,25 @@ async function save() {
           :aria-describedby="errors[field.name] ? `vehicle-${field.name}-error` : undefined"
         />
         <span v-if="errors[field.name]" :id="`vehicle-${field.name}-error`" class="field-error">{{
-          errors[field.name][0]
+          $error(errors[field.name][0])
         }}</span>
       </div>
     </fieldset>
     <fieldset :disabled="busy" class="client-fields">
-      <legend class="owner-legend">Owner <small>Optional</small></legend>
+      <legend class="owner-legend">
+        {{ $t('Owner') }} <small> {{ $t('Optional') }} </small>
+      </legend>
       <OwnerPicker v-model="owner" />
       <span v-if="errors.client_id" class="field-error" role="alert"
-        >{{ errors.client_id[0] }} Search and select the client again.</span
-      >
+        >{{ $error(errors.client_id[0]) }} {{ $t('Search and select the client again.') }}
+      </span>
     </fieldset>
     <div class="client-form-actions">
       <button type="button" class="button secondary" :disabled="busy" @click="emit('cancel')">
-        Cancel
+        {{ $t('Cancel') }}
       </button>
       <button type="submit" class="button primary" :disabled="busy">
-        {{ busy ? 'Saving…' : vehicle ? 'Save changes' : 'Add car' }}
+        {{ busy ? $t('Saving…') : vehicle ? $t('Save changes') : $t('Add car') }}
       </button>
     </div>
   </form>

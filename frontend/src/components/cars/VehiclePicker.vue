@@ -39,31 +39,34 @@ onUnmounted(() => controller?.abort())
         ><small>{{ modelValue.plate || `Vehicle #${modelValue.id}` }}</small></span
       >
       <button type="button" class="button secondary" @click="select(null)">
-        Use manual details
+        {{ $t('Use manual details') }}
       </button>
     </div>
     <p v-else class="card-footnote">
-      Select a saved car to use its vehicle and owner details, or enter the order details manually
-      below.
+      {{
+        $t(
+          'Select a saved car to use its vehicle and owner details, or enter the order details manually below.',
+        )
+      }}
     </p>
-    <label for="order-vehicle-search">Find a saved car</label>
+    <label for="order-vehicle-search"> {{ $t('Find a saved car') }} </label>
     <div class="owner-search">
       <input
         id="order-vehicle-search"
         v-model="search"
         maxlength="255"
-        placeholder="Plate, VIN, make or model"
+        :placeholder="$t('Plate, VIN, make or model')"
         @keydown.enter.prevent="find()"
       />
       <button type="button" class="button secondary" :disabled="loading" @click="find()">
-        Search
+        {{ $t('Search') }}
       </button>
     </div>
-    <p v-if="loading" role="status" class="card-footnote">Loading vehicles…</p>
-    <p v-else-if="error" role="alert" class="field-error">{{ error }}</p>
+    <p v-if="loading" role="status" class="card-footnote">{{ $t('Loading vehicles…') }}</p>
+    <p v-else-if="error" role="alert" class="field-error">{{ $t(error) }}</p>
     <div v-else-if="results" class="owner-results">
       <p v-if="!results.data.length" class="card-footnote">
-        No matching cars. Add a car in the Cars section, or use manual details below.
+        {{ $t('No matching cars. Add a car in the Cars section, or use manual details below.') }}
       </p>
       <button
         v-for="vehicle in results.data"
@@ -74,7 +77,7 @@ onUnmounted(() => controller?.abort())
       >
         <strong>{{ `${vehicle.make} ${vehicle.model}` }}</strong
         ><small>{{
-          `${vehicle.plate || 'No plate'} · ${vehicle.client?.name || 'No owner'}`
+          `${vehicle.plate || $t('No plate')} · ${vehicle.client?.name || $t('No owner')}`
         }}</small>
       </button>
       <div v-if="results.last_page > 1" class="owner-pages">
@@ -84,7 +87,7 @@ onUnmounted(() => controller?.abort())
           :disabled="results.current_page <= 1"
           @click="find(results.current_page - 1)"
         >
-          Previous
+          {{ $t('Previous') }}
         </button>
         <span>{{ results.current_page }} / {{ results.last_page }}</span>
         <button
@@ -93,7 +96,7 @@ onUnmounted(() => controller?.abort())
           :disabled="results.current_page >= results.last_page"
           @click="find(results.current_page + 1)"
         >
-          Next
+          {{ $t('Next') }}
         </button>
       </div>
     </div>

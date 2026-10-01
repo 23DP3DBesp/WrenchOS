@@ -15,7 +15,12 @@ const emit = defineEmits(['edit', 'delete'])
 
 <template>
   <div class="table-row">
-    <span class="order-id"> #{{ order.id }} </span>
+    <RouterLink
+      class="order-id owner-card-link"
+      :to="{ name: 'order-detail', params: { id: order.id } }"
+      :aria-label="$t('Open order #{id}', { id: order.id })"
+      >#{{ order.id }}</RouterLink
+    >
 
     <strong class="vehicle">
       <RouterLink
@@ -31,7 +36,7 @@ const emit = defineEmits(['edit', 'delete'])
     </span>
 
     <span class="customer">
-      {{ order.customer || 'Not recorded' }}
+      {{ order.customer || $t('Not recorded') }}
     </span>
 
     <span>
@@ -45,20 +50,20 @@ const emit = defineEmits(['edit', 'delete'])
         class="action-button"
         type="button"
         :disabled="disabled"
-        :aria-label="`Edit order #${order.id}`"
+        :aria-label="$t('Edit order #{id}', { id: order.id })"
         @click="emit('edit', order)"
       >
-        Edit
+        {{ $t('Edit') }}
       </button>
 
       <button
         class="action-button delete-button"
         type="button"
         :disabled="disabled"
-        :aria-label="`Delete order #${order.id}`"
+        :aria-label="$t('Delete order #{id}', { id: order.id })"
         @click="emit('delete', order.id)"
       >
-        {{ deleting ? 'Deleting…' : 'Delete' }}
+        {{ deleting ? $t('Deleting…') : $t('Delete') }}
       </button>
     </div>
   </div>
@@ -98,7 +103,7 @@ const emit = defineEmits(['edit', 'delete'])
 }
 
 .table-row:hover {
-  background: #f8faff;
+  background: var(--surface-soft);
 }
 
 .order-id {
@@ -134,11 +139,11 @@ const emit = defineEmits(['edit', 'delete'])
 .action-button {
   padding: 7px 10px;
 
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 7px;
 
-  color: #333;
-  background: #fff;
+  color: var(--text);
+  background: var(--surface);
 
   font-size: 13px;
 
@@ -151,7 +156,7 @@ const emit = defineEmits(['edit', 'delete'])
 
 .action-button:hover {
   border-color: #bbb;
-  background: #f5f5f5;
+  background: var(--surface-soft);
 }
 
 .delete-button:hover {

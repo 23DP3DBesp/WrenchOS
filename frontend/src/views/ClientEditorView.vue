@@ -49,23 +49,23 @@ function cancel() {
 </script>
 <template>
   <section class="client-editor">
-    <RouterLink :to="{ name: 'clients' }" class="back-link">← All clients</RouterLink>
+    <RouterLink :to="{ name: 'clients' }" class="back-link"> {{ $t('← All clients') }} </RouterLink>
     <header class="resource-header">
       <div>
-        <h1>{{ editing ? 'Edit client' : 'New client' }}</h1>
+        <h1>{{ editing ? $t('Edit client') : $t('New client') }}</h1>
         <p>
           {{
             editing
-              ? 'Keep contact information up to date.'
-              : 'A good service experience starts with knowing your client.'
+              ? $t('Keep contact information up to date.')
+              : $t('A good service experience starts with knowing your client.')
           }}
         </p>
       </div>
     </header>
-    <div v-if="loading" class="card empty-block" role="status">Loading client…</div>
+    <div v-if="loading" class="card empty-block" role="status">{{ $t('Loading client…') }}</div>
     <div v-else-if="error" class="card empty-block" role="alert">
-      <strong>{{ error }}</strong
-      ><button type="button" class="button secondary" @click="load">Retry</button>
+      <strong>{{ $t(error) }}</strong
+      ><button type="button" class="button secondary" @click="load">{{ $t('Retry') }}</button>
     </div>
     <ClientForm
       v-else

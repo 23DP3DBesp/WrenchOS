@@ -5,8 +5,8 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color: #111827;
-  background: #f7f8fa;
+  color: var(--text);
+  background: var(--surface-soft);
   font-size: 14px;
   --surface: #fff;
   --muted: #64748b;
@@ -101,7 +101,7 @@ small {
   top: -60px;
   left: 250px;
   padding: 12px;
-  background: white;
+  background: var(--surface);
   z-index: 100;
 }
 .skip-link:focus {
@@ -222,7 +222,7 @@ small {
 }
 .topbar {
   height: 72px;
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
   display: flex;
   gap: 24px;
@@ -237,9 +237,9 @@ small {
   padding: 11px 14px;
   width: min(680px, 68%);
   min-width: 0;
-  color: #586c87;
-  background: #f7f8fa;
-  border: 1px solid #e1e6ee;
+  color: var(--muted);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
   border-radius: 8px;
   text-align: left;
 }
@@ -268,7 +268,7 @@ small {
 }
 .icon-button {
   border: 0;
-  color: #4f627a;
+  color: var(--muted);
   background: transparent;
   width: 36px;
   height: 36px;
@@ -279,7 +279,7 @@ small {
   flex-shrink: 0;
 }
 .icon-button:not(:disabled):hover {
-  background: #edf2f7;
+  background: var(--surface-soft);
 }
 .icon-button:disabled {
   color: #94a3b8;
@@ -327,10 +327,10 @@ small {
 .dashboard-header p {
   margin-top: 4px;
   font-size: 15px;
-  color: #657795;
+  color: var(--muted);
 }
 .dashboard-header time {
-  color: #526681;
+  color: var(--muted);
   font-size: 14px;
   margin-top: 6px;
   white-space: nowrap;
@@ -355,7 +355,7 @@ small {
 .card,
 .stat-card,
 .quick-action {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: 0 2px 3px #172c4403;
@@ -404,7 +404,7 @@ small {
 .stat-card div > span {
   display: block;
   margin-top: 7px;
-  color: #526681;
+  color: var(--muted);
   font-size: 13px;
 }
 .stat-card > small {
@@ -426,7 +426,7 @@ small {
   color: #976000;
 }
 .tone-neutral {
-  background: #eef1f5;
+  background: var(--border);
   color: #59677d;
 }
 .status-badge {
@@ -442,8 +442,8 @@ small {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #f2f4f7;
-  color: #52637c;
+  background: var(--surface-soft);
+  color: var(--muted);
   padding: 6px 9px;
   border-radius: 6px;
   font-size: 11px;
@@ -468,15 +468,15 @@ small {
   font-size: 12px;
 }
 .dashboard-table th {
-  color: #6a7890;
+  color: var(--muted);
   font-weight: 400;
   font-size: 11px;
   padding: 10px 8px;
-  background: #f7f9fb;
-  border-block: 1px solid #f0f2f5;
+  background: var(--surface-soft);
+  border-block: 1px solid var(--border);
 }
 .dashboard-table td {
-  border-bottom: 1px solid #eef1f5;
+  border-bottom: 1px solid var(--border);
   padding: 12px 8px;
   height: 59px;
 }
@@ -484,7 +484,7 @@ small {
   border-bottom: 0;
 }
 .dashboard-table tbody tr:hover {
-  background: #f8faff;
+  background: var(--surface-soft);
 }
 .dashboard-table a:hover strong,
 .dashboard-table td:first-child a:hover {
@@ -515,10 +515,10 @@ small {
 .vehicle-symbol {
   width: 32px;
   height: 32px;
-  border: 1px solid #e4eaf1;
+  border: 1px solid var(--border);
   border-radius: 50%;
-  background: #f8fafc;
-  color: #516881;
+  background: var(--surface-soft);
+  color: var(--muted);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -542,7 +542,7 @@ small {
   align-items: center;
   gap: 11px;
   text-align: left;
-  color: #172233;
+  color: var(--text);
   min-width: 0;
 }
 .quick-action strong {
@@ -558,10 +558,10 @@ small {
 }
 .quick-action:not(:disabled):hover {
   border-color: #b4c9df;
-  background: #fbfdff;
+  background: var(--surface-soft);
 }
 .quick-action:disabled {
-  background: #fcfcfd;
+  background: var(--surface-soft);
 }
 .quick-icon {
   width: 38px;
@@ -637,8 +637,8 @@ small {
   align-items: center;
   gap: 10px;
   padding: 8px 11px;
-  border: 1px solid #dfe6ee;
-  background: #f9fafc;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
   border-radius: 7px;
   color: #62748d;
 }
@@ -652,7 +652,7 @@ small {
   border: 0;
   outline: 0;
   background: transparent;
-  color: #1d2b3d;
+  color: var(--text);
   font-size: 12px;
   padding: 2px 0;
 }
@@ -668,7 +668,7 @@ small {
   gap: 12px;
   align-items: center;
   padding: 14px 0;
-  border-bottom: 1px solid #edf1f5;
+  border-bottom: 1px solid var(--border);
 }
 .compact-row:last-child {
   border-bottom: 0;
@@ -709,7 +709,7 @@ small {
   line-height: 1.6;
 }
 .empty-block strong {
-  color: #3e516a;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 550;
 }
@@ -805,9 +805,9 @@ small {
   font-weight: 500;
 }
 .button.secondary {
-  border-color: #dfe6ee;
-  color: #42566e;
-  background: white;
+  border-color: var(--border);
+  color: var(--muted);
+  background: var(--surface);
 }
 .button.secondary:hover {
   background: #edf3fa;
@@ -860,7 +860,7 @@ dialog::backdrop {
   width: min(620px, calc(100% - 28px));
   max-height: 85dvh;
   margin: 12vh auto auto;
-  color: #152339;
+  color: var(--text);
   box-shadow: 0 18px 60px #0c182726;
 }
 .search-dialog .search-field {

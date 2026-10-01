@@ -1,4 +1,5 @@
 <script setup>
+import { t } from '../services/preferences'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ordersApi, orderStatuses as statuses } from '../services/orders'
@@ -7,6 +8,23 @@ import VehiclePicker from '../components/cars/VehiclePicker.vue'
 import { vehiclesApi } from '../services/vehicles'
 
 const orders = ref([])
+function resetFilters() {
+  query.value = ''
+  statusFilter.value = ''
+}
+const query = ref('')
+const statusFilter = ref('')
+const filteredOrders = computed(() =>
+  orders.value.filter(
+    (order) =>
+      (!statusFilter.value || order.status === statusFilter.value) &&
+      [order.id, order.car, order.plate, order.customer].some((value) =>
+        String(value ?? '')
+          .toLocaleLowerCase()
+          .includes(query.value.trim().replace(/^#/, '').toLocaleLowerCase()),
+      ),
+  ),
+)
 const showForm = ref(false)
 const editingOrderId = ref(null)
 const errorMessage = ref('')
@@ -56,6 +74,7 @@ function emptyOrder() {
     plate: '',
     customer: '',
     description: '',
+    customer_request: '',
     status: 'Waiting',
     price: null,
     vehicle_id: null,
@@ -125,6 +144,7 @@ function editOrder(order) {
     plate: order.plate,
     customer: order.customer,
     description: order.description ?? '',
+    customer_request: order.customer_request ?? '',
     status: order.status,
     price: order.price == null ? null : Number(order.price),
     vehicle_id: order.vehicle_id ?? null,
@@ -161,6 +181,7 @@ async function handleSubmit() {
     plate,
     customer,
     description,
+    customer_request: newOrder.value.customer_request,
     price,
     vehicle_id,
     mileage: mileage === '' ? null : mileage,
@@ -192,7 +213,8 @@ async function handleSubmit() {
 }
 
 async function deleteOrder(id) {
-  if (isBusy.value || !window.confirm(`Delete order #${id}? This cannot be undone.`)) return
+  if (isBusy.value || !window.confirm(t('Delete order #{id}? This cannot be undone.', { id })))
+    return
   clearFormErrors()
   deletingOrderId.value = id
   try {
@@ -213,13 +235,13 @@ onMounted(loadOrders)
   <section class="orders-page">
     <header class="page-header">
       <div>
-        <h1>Orders</h1>
-        <p>Manage workshop repair orders</p>
+        <h1>{{ $t('Orders') }}</h1>
+        <p>{{ $t('Manage workshop repair orders') }}</p>
       </div>
 
       <div class="header-actions">
         <button class="secondary-button" type="button" :disabled="isBusy" @click="loadOrders">
-          Refresh
+          {{ $t('Refresh') }}
         </button>
         <button
           ref="newOrderButton"
@@ -228,7 +250,7 @@ onMounted(loadOrders)
           type="button"
           @click="openCreateForm"
         >
-          New order
+          {{ $t('New order') }}
         </button>
       </div>
     </header>
@@ -243,34 +265,37 @@ onMounted(loadOrders)
       <div class="form-header">
         <div>
           <h2>
-            {{ editingOrderId ? 'Edit order' : 'New order' }}
+            {{ editingOrderId ? $t('Edit order') : $t('New order') }}
           </h2>
 
-          <p v-if="editingOrderId">Editing order #{{ editingOrderId }}</p>
+          <p v-if="editingOrderId">{{ $t('Editing order #') }} {{ editingOrderId }}</p>
 
-          <p v-else>Add a new repair order to the workshop</p>
+          <p v-else>{{ $t('Add a new repair order to the workshop') }}</p>
         </div>
       </div>
 
       <fieldset class="form-grid" :disabled="isBusy">
-        <legend class="sr-only">Order information</legend>
+        <legend class="sr-only">{{ $t('Order information') }}</legend>
         <div class="description-field">
           <VehiclePicker
             :key="editingOrderId || 'new'"
             :model-value="selectedVehicle"
             @update:model-value="selectVehicle"
           />
-          <p v-if="isSelecting" role="status">Loading selected car…</p>
+          <p v-if="isSelecting" role="status">{{ $t('Loading selected car…') }}</p>
           <p v-if="fieldErrors.vehicle_id" class="field-error" role="alert">
-            {{ fieldErrors.vehicle_id[0] }}
+            {{ $error(fieldErrors.vehicle_id[0]) }}
           </p>
           <p v-if="selectedVehicle" class="card-footnote">
-            Order details below are saved with this order. Editing the car or its owner later will
-            not rewrite them.
+            {{
+              $t(
+                'Order details below are saved with this order. Editing the car or its owner later will not rewrite them.',
+              )
+            }}
           </p>
         </div>
         <div class="form-group vehicle-field">
-          <label for="vehicle"> Vehicle </label>
+          <label for="vehicle"> {{ $t('Vehicle') }} </label>
 
           <input
             id="vehicle"
@@ -284,12 +309,12 @@ onMounted(loadOrders)
             required
           />
           <span v-if="fieldErrors.car" id="vehicle-error" class="field-error">{{
-            fieldErrors.car[0]
+            $error(fieldErrors.car[0])
           }}</span>
         </div>
 
         <div class="form-group">
-          <label for="plate"> Plate </label>
+          <label for="plate"> {{ $t('Plate') }} </label>
 
           <input
             id="plate"
@@ -303,12 +328,12 @@ onMounted(loadOrders)
             :required="!selectedVehicle"
           />
           <span v-if="fieldErrors.plate" id="plate-error" class="field-error">{{
-            fieldErrors.plate[0]
+            $error(fieldErrors.plate[0])
           }}</span>
         </div>
 
         <div class="form-group customer-field">
-          <label for="customer"> Customer </label>
+          <label for="customer"> {{ $t('Customer') }} </label>
 
           <input
             id="customer"
@@ -316,18 +341,18 @@ onMounted(loadOrders)
             :aria-describedby="fieldErrors.customer ? 'customer-error' : undefined"
             v-model.trim="newOrder.customer"
             type="text"
-            placeholder="Customer name"
+            :placeholder="$t('Customer name')"
             maxlength="255"
             :readonly="!!selectedVehicle"
             :required="!selectedVehicle"
           />
           <span v-if="fieldErrors.customer" id="customer-error" class="field-error">{{
-            fieldErrors.customer[0]
+            $error(fieldErrors.customer[0])
           }}</span>
         </div>
 
         <div class="form-group">
-          <label for="order-mileage">Mileage at intake (km) · Optional</label>
+          <label for="order-mileage"> {{ $t('Mileage at intake (km) · Optional') }} </label>
           <input
             id="order-mileage"
             v-model.number="newOrder.mileage"
@@ -339,11 +364,11 @@ onMounted(loadOrders)
             :aria-describedby="fieldErrors.mileage ? 'order-mileage-error' : undefined"
           />
           <span v-if="fieldErrors.mileage" id="order-mileage-error" class="field-error">{{
-            fieldErrors.mileage[0]
+            $error(fieldErrors.mileage[0])
           }}</span>
         </div>
         <div class="form-group">
-          <label for="price"> Price </label>
+          <label for="price"> {{ $t('Price') }} </label>
 
           <input
             id="price"
@@ -357,12 +382,12 @@ onMounted(loadOrders)
             required
           />
           <span v-if="fieldErrors.price" id="price-error" class="field-error">{{
-            fieldErrors.price[0]
+            $error(fieldErrors.price[0])
           }}</span>
         </div>
 
         <div v-if="editingOrderId" class="form-group">
-          <label for="status"> Status </label>
+          <label for="status"> {{ $t('Status') }} </label>
 
           <select
             id="status"
@@ -371,16 +396,34 @@ onMounted(loadOrders)
             v-model="newOrder.status"
           >
             <option v-for="status in statuses" :key="status" :value="status">
-              {{ status }}
+              {{ $t(status) }}
             </option>
           </select>
           <span v-if="fieldErrors.status" id="status-error" class="field-error">{{
-            fieldErrors.status[0]
+            $error(fieldErrors.status[0])
           }}</span>
         </div>
 
         <div class="form-group description-field">
-          <label for="description"> Work description </label>
+          <label for="customer-request">{{ $t('Customer request') }} · {{ $t('Optional') }}</label>
+          <textarea
+            id="customer-request"
+            v-model.trim="newOrder.customer_request"
+            rows="3"
+            maxlength="2000"
+            :placeholder="$t('Describe the customer complaint or request…')"
+            :aria-invalid="!!fieldErrors.customer_request"
+            :aria-describedby="fieldErrors.customer_request ? 'customer-request-error' : undefined"
+          />
+          <span
+            v-if="fieldErrors.customer_request"
+            id="customer-request-error"
+            class="field-error"
+            >{{ $error(fieldErrors.customer_request[0]) }}</span
+          >
+        </div>
+        <div class="form-group description-field">
+          <label for="description"> {{ $t('Work description') }} </label>
 
           <textarea
             id="description"
@@ -389,52 +432,75 @@ onMounted(loadOrders)
             v-model.trim="newOrder.description"
             rows="4"
             maxlength="2000"
-            placeholder="Describe the work that needs to be done..."
+            :placeholder="$t('Describe the work that needs to be done...')"
           />
           <span v-if="fieldErrors.description" id="description-error" class="field-error">{{
-            fieldErrors.description[0]
+            $error(fieldErrors.description[0])
           }}</span>
         </div>
       </fieldset>
 
       <div class="form-actions">
         <button class="secondary-button" type="button" :disabled="isBusy" @click="closeForm">
-          Cancel
+          {{ $t('Cancel') }}
         </button>
 
         <button class="primary-button" type="submit" :disabled="isBusy">
-          {{ isSaving ? 'Saving...' : editingOrderId ? 'Save changes' : 'Create order' }}
+          {{
+            isSaving ? $t('Saving...') : editingOrderId ? $t('Save changes') : $t('Create order')
+          }}
         </button>
       </div>
     </form>
 
     <div v-if="errorMessage" class="error-message" role="alert">
-      {{ errorMessage }}
+      {{ $t(errorMessage) }}
     </div>
 
     <div v-if="loadError" class="error-message" role="alert">
-      {{ loadError }}
+      {{ $t(loadError) }}
       <button type="button" class="secondary-button" :disabled="isBusy" @click="loadOrders">
-        Retry
+        {{ $t('Retry') }}
       </button>
+    </div>
+    <div class="order-filters">
+      <label class="search-field"
+        ><span class="sr-only">{{ $t('Search orders') }}</span
+        ><input v-model="query" type="search" :placeholder="$t('Search by order, car or client…')"
+      /></label>
+      <select v-model="statusFilter" :aria-label="$t('Status')">
+        <option value="">{{ $t('All statuses') }}</option>
+        <option v-for="status in statuses" :key="status" :value="status">{{ $t(status) }}</option>
+      </select>
+      <span class="filter-count" role="status"
+        >{{ filteredOrders.length }} / {{ orders.length }}</span
+      >
+      <button v-if="query || statusFilter" class="button secondary" @click="resetFilters">
+        {{ $t('Reset filters') }}
+      </button>
+    </div>
+    <div v-if="!isLoading && orders.length && !filteredOrders.length" class="card empty-block">
+      {{ $t('No orders match the filters') }}
     </div>
     <div class="orders-table-wrapper" :aria-busy="isLoading">
       <div class="orders-table">
         <div class="table-header">
-          <span>Order</span>
-          <span>Vehicle</span>
-          <span>Plate</span>
-          <span>Customer</span>
-          <span>Status</span>
-          <span>Price</span>
-          <span>Actions</span>
+          <span> {{ $t('Order') }} </span>
+          <span> {{ $t('Vehicle') }} </span>
+          <span> {{ $t('Plate') }} </span>
+          <span> {{ $t('Customer') }} </span>
+          <span> {{ $t('Status') }} </span>
+          <span> {{ $t('Price') }} </span>
+          <span> {{ $t('Actions') }} </span>
         </div>
 
-        <div v-if="isLoading" class="table-message" role="status">Loading orders...</div>
+        <div v-if="isLoading" class="table-message" role="status">
+          {{ $t('Loading orders...') }}
+        </div>
 
         <template v-else>
           <OrderRow
-            v-for="order in orders"
+            v-for="order in filteredOrders"
             :key="order.id"
             :order="order"
             :disabled="isBusy || isLoading"
@@ -444,8 +510,8 @@ onMounted(loadOrders)
           />
 
           <div v-if="orders.length === 0 && !loadError" class="empty-state">
-            <strong>No orders yet</strong>
-            <span>Create your first workshop order.</span>
+            <strong> {{ $t('No orders yet') }} </strong>
+            <span> {{ $t('Create your first workshop order.') }} </span>
           </div>
         </template>
       </div>
@@ -542,15 +608,15 @@ button:focus-visible {
 }
 
 .secondary-button {
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
 
-  color: #222;
-  background: #fff;
+  color: var(--text);
+  background: var(--surface);
 }
 
 .secondary-button:hover:not(:disabled) {
   border-color: #ccc;
-  background: #f7f9fb;
+  background: var(--surface-soft);
 }
 
 .primary-button:disabled,
@@ -566,7 +632,7 @@ button:focus-visible {
   border: 1px solid var(--border);
   border-radius: 12px;
 
-  background: #fff;
+  background: var(--surface);
 }
 
 .form-header {
@@ -608,7 +674,7 @@ button:focus-visible {
 }
 
 .form-group label {
-  color: #555;
+  color: var(--muted);
 
   font-size: 12px;
   font-weight: 500;
@@ -620,12 +686,12 @@ button:focus-visible {
   width: 100%;
   min-width: 0;
 
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 8px;
   outline: none;
 
-  color: #111;
-  background: #fff;
+  color: var(--text);
+  background: var(--surface);
 
   font: inherit;
   font-size: 14px;
@@ -674,8 +740,8 @@ button:focus-visible {
   border: 1px solid var(--border);
   border-radius: 8px;
 
-  color: #444;
-  background: #fff;
+  color: var(--text);
+  background: var(--surface);
 
   font-size: 14px;
 }
@@ -687,7 +753,7 @@ button:focus-visible {
   border: 1px solid var(--border);
   border-radius: 12px;
 
-  background: #fff;
+  background: var(--surface);
 }
 
 .orders-table {
@@ -711,7 +777,7 @@ button:focus-visible {
   padding: 14px 20px;
 
   color: var(--muted);
-  background: #f7f9fb;
+  background: var(--surface-soft);
 
   font-size: 13px;
   font-weight: 500;
@@ -734,7 +800,7 @@ button:focus-visible {
 }
 
 .empty-state strong {
-  color: #333;
+  color: var(--text);
   font-weight: 500;
 }
 

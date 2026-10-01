@@ -11,20 +11,23 @@ const results = computed(() =>
 <template>
   <section class="card quick-search-card">
     <header class="card-heading">
-      <h2>Quick search</h2>
-      <span class="eyebrow">Orders</span>
+      <h2>{{ $t('Quick search') }}</h2>
+      <span class="eyebrow"> {{ $t('Orders') }} </span>
     </header>
     <label class="search-field"
-      ><AppIcon name="search" /><span class="sr-only">Find order by car, plate or client</span
-      ><input v-model="query" placeholder="Search by car, plate or client…"
+      ><AppIcon name="search" /><span class="sr-only">
+        {{ $t('Find order by car, plate or client') }} </span
+      ><input v-model="query" :placeholder="$t('Search by car, plate or client…')"
     /></label>
     <div v-if="!results.length" class="empty-block">
-      <span>{{ query ? 'No matching orders.' : 'Your orders will be searchable here.' }}</span>
+      <span>{{
+        query ? $t('No matching orders.') : $t('Your orders will be searchable here.')
+      }}</span>
     </div>
     <RouterLink
       v-for="order in results"
       :key="order.id"
-      :to="{ name: 'orders', query: { edit: order.id } }"
+      :to="{ name: 'order-detail', params: { id: order.id } }"
       class="compact-row"
       ><span class="vehicle-symbol"><AppIcon name="car" /></span
       ><span

@@ -60,16 +60,16 @@ async function save() {
 <template>
   <form ref="element" class="card client-form" :aria-busy="busy" @submit.prevent="save">
     <header class="card-heading">
-      <h2>Contact information</h2>
-      <span class="eyebrow">* Required</span>
+      <h2>{{ $t('Contact information') }}</h2>
+      <span class="eyebrow"> {{ $t('* Required') }} </span>
     </header>
-    <div v-if="message" class="connection-error" role="alert">{{ message }}</div>
+    <div v-if="message" class="connection-error" role="alert">{{ $t(message) }}</div>
     <fieldset :disabled="busy" class="client-fields">
-      <legend class="sr-only">Client contact details</legend>
+      <legend class="sr-only">{{ $t('Client contact details') }}</legend>
       <div v-for="field in fields" :key="field.name" class="client-field">
         <label :for="`client-${field.name}`"
-          >{{ field.label }} <span v-if="field.required">*</span
-          ><small v-else>Optional</small></label
+          >{{ $t(field.label) }} <span v-if="field.required">*</span
+          ><small v-else> {{ $t('Optional') }} </small></label
         >
         <input
           :id="`client-${field.name}`"
@@ -82,17 +82,19 @@ async function save() {
           :aria-describedby="errors[field.name] ? `client-${field.name}-error` : undefined"
         />
         <span v-if="errors[field.name]" :id="`client-${field.name}-error`" class="field-error">{{
-          errors[field.name][0]
+          $error(errors[field.name][0])
         }}</span>
       </div>
     </fieldset>
-    <p class="card-footnote">Add the contact details you have. You can update them at any time.</p>
+    <p class="card-footnote">
+      {{ $t('Add the contact details you have. You can update them at any time.') }}
+    </p>
     <div class="client-form-actions">
       <button type="button" class="button secondary" :disabled="busy" @click="emit('cancel')">
-        Cancel
+        {{ $t('Cancel') }}
       </button>
       <button type="submit" class="button primary" :disabled="busy">
-        {{ busy ? 'Saving…' : client ? 'Save changes' : 'Create client' }}
+        {{ busy ? $t('Saving…') : client ? $t('Save changes') : $t('Create client') }}
       </button>
     </div>
   </form>

@@ -18,13 +18,13 @@ onMounted(() => window.addEventListener('keydown', keyboard))
 onUnmounted(() => window.removeEventListener('keydown', keyboard))
 </script>
 <template>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#main-content"> {{ $t('Skip to content') }} </a>
   <div class="app-layout">
     <aside class="desktop-sidebar"><AppSidebar /></aside>
     <dialog
       ref="drawer"
       class="navigation-drawer"
-      aria-label="Navigation"
+      :aria-label="$t('Navigation')"
       @click="
         (event) => {
           if (event.target === drawer) drawer.close()
@@ -34,7 +34,7 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
       <button
         type="button"
         class="drawer-close icon-button"
-        aria-label="Close navigation"
+        :aria-label="$t('Close navigation')"
         @click="drawer.close()"
       >
         <AppIcon name="close" />

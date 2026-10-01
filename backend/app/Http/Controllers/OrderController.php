@@ -7,6 +7,7 @@ use App\Models\Vehicle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
@@ -14,6 +15,25 @@ class OrderController extends Controller
     public function index(): JsonResponse
     {
         return response()->json(Order::latest()->orderByDesc('id')->get());
+    }
+
+    public function show(Order $order): JsonResponse
+    {
+        return response()->json($order->load(['vehicle', 'client']));
+    }
+
+    public function updateStatus(Request $request, Order $order): JsonResponse
+    {
+        $validated = $request->validate(['status' => ['required', Rule::in(Order::STATUSES)]]);
+        $order = DB::transaction(function () use ($order, $validated): Order {
+            $current = Order::lockForUpdate()->findOrFail($order->id);
+            $current->changeStatus($validated['status']);
+            $current->save();
+
+            return $current;
+        });
+
+        return response()->json($order->fresh(['vehicle', 'client']));
     }
 
     public function vehicleOrders(Request $request, Vehicle $vehicle): JsonResponse
@@ -31,9 +51,24 @@ class OrderController extends Controller
         return response()->json($order->fresh(), 201);
     }
 
+    public function vehicleHistory(Request $request, Vehicle $vehicle): JsonResponse
+    {
+        $request->validate(['page' => ['nullable', 'integer', 'min:1']]);
+
+        return response()->json($vehicle->orders()->where('status', 'Completed')
+            ->orderByRaw('completed_at IS NULL')->orderByDesc('completed_at')->orderByDesc('id')->paginate(10));
+    }
+
     public function update(Request $request, Order $order): JsonResponse
     {
-        $order->update($this->validatedOrder($request, $order));
+        $order = DB::transaction(function () use ($request, $order): Order {
+            $current = Order::lockForUpdate()->findOrFail($order->id);
+            $validated = $this->validatedOrder($request, $current);
+            $current->changeStatus($validated['status']);
+            $current->fill($validated)->save();
+
+            return $current;
+        });
 
         return response()->json($order->fresh());
     }
@@ -51,12 +86,13 @@ class OrderController extends Controller
         $relationship = $request->validate(['vehicle_id' => ['sometimes', 'nullable', 'integer', 'exists:vehicles,id']]);
         $vehicleId = array_key_exists('vehicle_id', $relationship) ? $relationship['vehicle_id'] : $order?->vehicle_id;
         $rules = [
+            'customer_request' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'description' => ['nullable', 'string', 'max:2000'],
             'price' => ['required', 'numeric', 'min:0'],
             'mileage' => ['sometimes', 'nullable', 'integer', 'between:0,9999999'],
         ];
         if ($order) {
-            $rules['status'] = ['required', Rule::in(['Waiting', 'In Progress', 'Waiting for Parts', 'Ready', 'Completed', 'Cancelled'])];
+            $rules['status'] = ['required', Rule::in(Order::STATUSES)];
         }
         if (! $vehicleId) {
             $rules += [

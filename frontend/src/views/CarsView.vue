@@ -61,58 +61,60 @@ function clearSearch() {
   <section>
     <header class="resource-header">
       <div>
-        <h1>Cars</h1>
-        <p>Manage vehicles and their owners.</p>
+        <h1>{{ $t('Cars') }}</h1>
+        <p>{{ $t('Manage vehicles and their owners.') }}</p>
       </div>
       <RouterLink :to="{ name: 'car-new' }" class="button primary"
-        ><AppIcon name="plus" />Add car</RouterLink
-      >
+        ><AppIcon name="plus" /> {{ $t('Add car') }}
+      </RouterLink>
     </header>
     <section class="card client-directory" :aria-busy="loading">
       <form class="client-search-bar" role="search" @submit.prevent="findCars">
         <label class="search-field"
-          ><AppIcon name="search" /><span class="sr-only"
-            >Search cars by plate, VIN, make or model</span
+          ><AppIcon name="search" /><span class="sr-only">
+            {{ $t('Search cars by plate, VIN, make or model') }} </span
           ><input
             v-model="search"
             maxlength="255"
-            placeholder="Search by plate, VIN, make or model…"
+            :placeholder="$t('Search by plate, VIN, make or model…')"
         /></label>
-        <button type="submit" class="button secondary">Search</button
+        <button type="submit" class="button secondary">{{ $t('Search') }}</button
         ><button v-if="query || search" type="button" class="button secondary" @click="clearSearch">
-          Clear
+          {{ $t('Clear') }}
         </button>
       </form>
-      <div v-if="loading" class="empty-block" role="status">Loading cars…</div>
+      <div v-if="loading" class="empty-block" role="status">{{ $t('Loading cars…') }}</div>
       <div v-else-if="error" class="empty-block" role="alert">
-        <AppIcon name="warning" /><strong>{{ error }}</strong
-        ><button type="button" class="button secondary" @click="load">Retry</button>
+        <AppIcon name="warning" /><strong>{{ $t(error) }}</strong
+        ><button type="button" class="button secondary" @click="load">{{ $t('Retry') }}</button>
       </div>
       <template v-else-if="data">
         <div v-if="!data.data.length" class="empty-block">
           <span class="empty-icon"><AppIcon name="car" /></span
-          ><strong>{{ query ? 'No matching cars' : 'No cars yet' }}</strong
+          ><strong>{{ query ? $t('No matching cars') : $t('No cars yet') }}</strong
           ><span>{{
             query
-              ? 'Try a different plate, VIN, make or model.'
-              : 'Add your first car to keep vehicle details in one place.'
+              ? $t('Try a different plate, VIN, make or model.')
+              : $t('Add your first car to keep vehicle details in one place.')
           }}</span
           ><button v-if="page > 1" class="button secondary" type="button" @click="goToPage(1)">
-            Back to first page</button
-          ><RouterLink v-else-if="!query" :to="{ name: 'car-new' }" class="button secondary"
-            >Add car</RouterLink
-          >
+            {{ $t('Back to first page') }}</button
+          ><RouterLink v-else-if="!query" :to="{ name: 'car-new' }" class="button secondary">
+            {{ $t('Add car') }}
+          </RouterLink>
         </div>
         <div v-else class="table-scroll">
           <table class="dashboard-table cars-table">
             <thead>
               <tr>
-                <th scope="col">Vehicle</th>
-                <th scope="col">Year</th>
+                <th scope="col">{{ $t('Vehicle') }}</th>
+                <th scope="col">{{ $t('Year') }}</th>
                 <th scope="col">VIN</th>
-                <th scope="col">Mileage</th>
-                <th scope="col">Owner</th>
-                <th scope="col"><span class="sr-only">Open car</span></th>
+                <th scope="col">{{ $t('Mileage') }}</th>
+                <th scope="col">{{ $t('Owner') }}</th>
+                <th scope="col">
+                  <span class="sr-only"> {{ $t('Open car') }} </span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -124,14 +126,14 @@ function clearSearch() {
                     ><span class="vehicle-symbol"><AppIcon name="car" /></span
                     ><span
                       ><strong>{{ car.make }} {{ car.model }}</strong
-                      ><small>{{ car.plate || 'No plate recorded' }}</small></span
+                      ><small>{{ car.plate || $t('No plate recorded') }}</small></span
                     ></RouterLink
                   >
                 </td>
                 <td>{{ car.year || '—' }}</td>
                 <td>{{ car.vin || '—' }}</td>
                 <td>
-                  {{ car.mileage == null ? '—' : `${car.mileage.toLocaleString('en-GB')} km` }}
+                  {{ car.mileage == null ? '—' : $km(car.mileage) }}
                 </td>
                 <td>
                   <RouterLink
@@ -139,13 +141,13 @@ function clearSearch() {
                     :to="{ name: 'client-detail', params: { id: car.client.id } }"
                     class="owner-card-link"
                     >{{ car.client.name }}</RouterLink
-                  ><span v-else>Not linked</span>
+                  ><span v-else> {{ $t('Not linked') }} </span>
                 </td>
                 <td>
                   <RouterLink
                     :to="{ name: 'car-detail', params: { id: car.id } }"
                     class="icon-button"
-                    :aria-label="`Open car ${car.make} ${car.model}`"
+                    :aria-label="$t('Open car {name}', { name: car.make + ' ' + car.model })"
                     ><AppIcon name="chevron"
                   /></RouterLink>
                 </td>
@@ -155,25 +157,25 @@ function clearSearch() {
         </div>
         <footer class="client-pagination">
           <span
-            >{{ data.total }} {{ data.total === 1 ? 'car' : 'cars'
-            }}{{ query ? ' found' : '' }}</span
+            >{{ data.total }} {{ $countLabel(data.total, 'car')
+            }}{{ query ? ' · ' + $t('found') : '' }}</span
           >
-          <nav v-if="data.last_page > 1" aria-label="Car pages">
+          <nav v-if="data.last_page > 1" :aria-label="$t('Car pages')">
             <button
               type="button"
               class="button secondary"
               :disabled="page <= 1"
               @click="goToPage(page - 1)"
             >
-              Previous</button
-            ><span>Page {{ page }} of {{ data.last_page }}</span
+              {{ $t('Previous') }}</button
+            ><span> {{ $t('Page') }} {{ page }} {{ $t('of') }} {{ data.last_page }}</span
             ><button
               type="button"
               class="button secondary"
               :disabled="page >= data.last_page"
               @click="goToPage(page + 1)"
             >
-              Next
+              {{ $t('Next') }}
             </button>
           </nav>
         </footer>

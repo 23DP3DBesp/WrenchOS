@@ -7,37 +7,44 @@ defineProps({ orders: { type: Array, default: () => [] } })
 <template>
   <section class="card dashboard-orders">
     <header class="card-heading">
-      <h2>Active orders</h2>
-      <RouterLink to="/orders" class="subtle-link">View all <AppIcon name="chevron" /></RouterLink>
+      <h2>{{ $t('Active orders') }}</h2>
+      <RouterLink to="/orders" class="subtle-link">
+        {{ $t('View all') }} <AppIcon name="chevron"
+      /></RouterLink>
     </header>
     <div v-if="!orders.length" class="empty-block">
-      <span class="empty-icon"><AppIcon name="orders" /></span><strong>No active orders</strong
-      ><span>New repair orders will appear here.</span
-      ><RouterLink :to="{ name: 'orders', query: { new: '1' } }" class="button secondary"
-        >Create an order</RouterLink
-      >
+      <span class="empty-icon"><AppIcon name="orders" /></span
+      ><strong> {{ $t('No active orders') }} </strong
+      ><span> {{ $t('New repair orders will appear here.') }} </span
+      ><RouterLink :to="{ name: 'orders', query: { new: '1' } }" class="button secondary">
+        {{ $t('Create an order') }}
+      </RouterLink>
     </div>
     <div v-else class="table-scroll">
       <table class="dashboard-table">
         <thead>
           <tr>
             <th scope="col">#</th>
-            <th scope="col">Car</th>
-            <th scope="col">Client</th>
-            <th scope="col">Status</th>
-            <th scope="col">Total</th>
-            <th scope="col"><span class="sr-only">Open</span></th>
+            <th scope="col">{{ $t('Car') }}</th>
+            <th scope="col">{{ $t('Client') }}</th>
+            <th scope="col">{{ $t('Status') }}</th>
+            <th scope="col">{{ $t('Total') }}</th>
+            <th scope="col">
+              <span class="sr-only"> {{ $t('Open') }} </span>
+            </th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="order in orders.slice(0, 6)" :key="order.id">
             <td>
-              <RouterLink :to="{ name: 'orders', query: { edit: order.id } }"
+              <RouterLink :to="{ name: 'order-detail', params: { id: order.id } }"
                 >#{{ order.id }}</RouterLink
               >
             </td>
             <td>
-              <RouterLink class="vehicle-link" :to="{ name: 'orders', query: { edit: order.id } }"
+              <RouterLink
+                class="vehicle-link"
+                :to="{ name: 'order-detail', params: { id: order.id } }"
                 ><span class="vehicle-symbol"><AppIcon name="car" /></span
                 ><span
                   ><strong>{{ order.car }}</strong
@@ -50,9 +57,9 @@ defineProps({ orders: { type: Array, default: () => [] } })
             <td class="amount">{{ money(order.price) }}</td>
             <td>
               <RouterLink
-                :to="{ name: 'orders', query: { edit: order.id } }"
+                :to="{ name: 'order-detail', params: { id: order.id } }"
                 class="icon-button"
-                :aria-label="`Edit order #${order.id}`"
+                :aria-label="$t('Open order #{id}', { id: order.id })"
                 ><AppIcon name="chevron"
               /></RouterLink>
             </td>

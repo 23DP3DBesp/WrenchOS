@@ -10,6 +10,12 @@ export const orderStatuses = [
 ]
 
 export const ordersApi = {
+  async get(id, signal) {
+    return (await api.get(`/orders/${id}`, { signal })).data
+  },
+  async status(id, status) {
+    return (await api.patch(`/orders/${id}/status`, { status })).data
+  },
   async list() {
     return (await api.get('/orders')).data
   },

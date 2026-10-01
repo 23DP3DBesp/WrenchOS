@@ -7,8 +7,8 @@ defineProps({ label: String, value: [String, Number], icon: String, tone: String
     <span class="stat-icon" :class="`tone-${tone}`"><AppIcon :name="icon" /></span>
     <div>
       <strong>{{ value }}</strong
-      ><span>{{ label }}</span>
+      ><span>{{ $t(label) }}</span>
     </div>
-    <small v-if="detail">{{ detail }}</small>
+    <small v-if="detail">{{ $t(detail) }}</small>
   </article>
 </template>

@@ -1,0 +1,318 @@
+<script setup>
+import { onUnmounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { ordersApi, orderStatuses } from '../services/orders'
+import { localeTag } from '../services/preferences'
+import { money } from '../services/format'
+import StatusBadge from '../components/common/StatusBadge.vue'
+import AppIcon from '../components/common/AppIcon.vue'
+const route = useRoute()
+const order = ref(null)
+const loading = ref(false)
+const saving = ref(false)
+const error = ref('')
+const statusError = ref('')
+const saved = ref(false)
+const selectedStatus = ref('')
+let controller
+let generation = 0
+async function load() {
+  controller?.abort()
+  const request = new AbortController()
+  controller = request
+  generation++
+  loading.value = true
+  saving.value = false
+  order.value = null
+  error.value = ''
+  statusError.value = ''
+  saved.value = false
+  try {
+    const result = await ordersApi.get(route.params.id, request.signal)
+    if (!request.signal.aborted) {
+      order.value = result
+      selectedStatus.value = result.status
+    }
+  } catch (failure) {
+    if (!request.signal.aborted)
+      error.value =
+        failure.response?.status === 404
+          ? 'Order not found.'
+          : 'Could not load this order. Please try again.'
+  } finally {
+    if (!request.signal.aborted) loading.value = false
+  }
+}
+async function saveStatus() {
+  if (saving.value || !order.value || selectedStatus.value === order.value.status) return
+  const version = generation
+  const id = order.value.id
+  saving.value = true
+  statusError.value = ''
+  saved.value = false
+  try {
+    const result = await ordersApi.status(id, selectedStatus.value)
+    if (version === generation) {
+      order.value = result
+      selectedStatus.value = result.status
+      saved.value = true
+    }
+  } catch (failure) {
+    if (version === generation)
+      statusError.value =
+        failure.response?.status === 404
+          ? 'This order no longer exists. Reload the orders before continuing.'
+          : 'Could not save the status. Refresh to check the current status before retrying.'
+  } finally {
+    if (version === generation) saving.value = false
+  }
+}
+function date(value) {
+  return new Date(value).toLocaleString(localeTag(), { dateStyle: 'medium', timeStyle: 'short' })
+}
+watch(() => route.params.id, load, { immediate: true })
+watch(selectedStatus, () => {
+  saved.value = false
+})
+onUnmounted(() => {
+  generation++
+  controller?.abort()
+})
+</script>
+<template>
+  <section>
+    <RouterLink :to="{ name: 'orders' }" class="back-link">{{ $t('← All orders') }}</RouterLink>
+    <div v-if="loading" class="card empty-block" role="status">{{ $t('Loading order…') }}</div>
+    <div v-else-if="error" class="card empty-block" role="alert">
+      <h1>{{ $t(error) }}</h1>
+      <button type="button" class="button secondary" @click="load">{{ $t('Retry') }}</button>
+    </div>
+    <template v-else-if="order">
+      <header class="resource-header">
+        <div>
+          <span class="eyebrow">{{ $t('Work order') }}</span>
+          <h1>{{ $t('Order #') }}{{ order.id }}</h1>
+          <p>{{ order.car }} · {{ order.plate || $t('No plate') }}</p>
+        </div>
+        <div class="resource-actions">
+          <StatusBadge :status="order.status" /><RouterLink
+            v-if="!saving"
+            :to="{ name: 'orders', query: { edit: order.id } }"
+            class="button secondary"
+            >{{ $t('Edit order') }}</RouterLink
+          ><button type="button" class="button secondary" :disabled="saving" @click="load">
+            {{ $t('Refresh') }}
+          </button>
+        </div>
+      </header>
+      <div class="order-detail-grid">
+        <div class="order-detail-main">
+          <section class="card">
+            <header class="card-heading">
+              <h2>{{ $t('Vehicle') }}</h2>
+              <AppIcon name="car" />
+            </header>
+            <h2>{{ order.car }}</h2>
+            <dl class="client-contact">
+              <dt>{{ $t('License plate') }}</dt>
+              <dd>{{ order.plate || $t('Not recorded') }}</dd>
+              <dt>{{ $t('Mileage at intake') }}</dt>
+              <dd>{{ $km(order.mileage) }}</dd>
+              <template v-if="order.vehicle"
+                ><dt>VIN</dt>
+                <dd>{{ order.vehicle.vin || $t('Not provided') }}</dd></template
+              >
+            </dl>
+            <RouterLink
+              v-if="order.vehicle"
+              :to="{ name: 'car-detail', params: { id: order.vehicle.id } }"
+              class="button secondary"
+              >{{ $t('Open car') }}</RouterLink
+            >
+            <p v-else class="card-footnote">
+              {{ $t('This order uses manually entered vehicle details.') }}
+            </p>
+          </section>
+          <section class="card">
+            <header class="card-heading">
+              <h2>{{ $t('Customer at intake') }}</h2>
+              <AppIcon name="user" />
+            </header>
+            <h2>{{ order.customer || $t('Not recorded') }}</h2>
+            <dl v-if="order.client" class="client-contact">
+              <dt>{{ $t('Phone') }}</dt>
+              <dd>
+                <a v-if="order.client.phone" :href="`tel:${order.client.phone}`">{{
+                  order.client.phone
+                }}</a
+                ><span v-else>{{ $t('Not provided') }}</span>
+              </dd>
+              <dt>{{ $t('Email') }}</dt>
+              <dd>
+                <a v-if="order.client.email" :href="`mailto:${order.client.email}`">{{
+                  order.client.email
+                }}</a
+                ><span v-else>{{ $t('Not provided') }}</span>
+              </dd>
+            </dl>
+            <RouterLink
+              v-if="order.client"
+              :to="{ name: 'client-detail', params: { id: order.client.id } }"
+              class="button secondary"
+              >{{ $t('Open client') }}</RouterLink
+            >
+            <p class="card-footnote">
+              {{ $t('The customer name is saved at intake. Linked contact details are current.') }}
+            </p>
+          </section>
+          <section class="card order-description">
+            <header class="card-heading">
+              <h2>{{ $t('Customer request') }}</h2>
+            </header>
+            <p>{{ order.customer_request || $t('No customer request recorded') }}</p>
+          </section>
+          <section class="card order-description">
+            <header class="card-heading">
+              <h2>{{ $t('Work description') }}</h2>
+            </header>
+            <p>{{ order.description || $t('No description') }}</p>
+          </section>
+        </div>
+        <aside class="order-detail-summary" :aria-label="$t('Order summary')">
+          <section class="card">
+            <header class="card-heading">
+              <h2>{{ $t('Status') }}</h2>
+            </header>
+            <form @submit.prevent="saveStatus" :aria-busy="saving">
+              <label class="status-label" for="detail-status">{{
+                $t('Current repair status')
+              }}</label
+              ><select id="detail-status" v-model="selectedStatus" :disabled="saving">
+                <option v-for="status in orderStatuses" :value="status" :key="status">
+                  {{ $t(status) }}
+                </option></select
+              ><button
+                type="submit"
+                class="button primary"
+                :disabled="saving || selectedStatus === order.status"
+              >
+                {{ $t(saving ? 'Saving…' : 'Save status') }}
+              </button>
+            </form>
+            <p v-if="statusError" class="field-error" role="alert">{{ $t(statusError) }}</p>
+            <p v-if="saved" class="card-footnote" role="status">{{ $t('Status saved.') }}</p>
+          </section>
+          <section class="card">
+            <header class="card-heading">
+              <h2>{{ $t('Total') }}</h2>
+            </header>
+            <strong class="order-total">{{ money(order.price) }}</strong>
+            <p class="card-footnote">{{ $t('Amount entered for this order.') }}</p>
+          </section>
+          <section class="card">
+            <header class="card-heading">
+              <h2>{{ $t('Order dates') }}</h2>
+            </header>
+            <dl class="order-dates">
+              <dt>{{ $t('Created') }}</dt>
+              <dd>
+                <time :datetime="order.created_at">{{ date(order.created_at) }}</time>
+              </dd>
+              <template v-if="order.status === 'Completed'"
+                ><dt>{{ $t('Completed on') }}</dt>
+                <dd>
+                  <time v-if="order.completed_at" :datetime="order.completed_at">{{
+                    date(order.completed_at)
+                  }}</time
+                  ><span v-else>{{ $t('Completion date not recorded') }}</span>
+                </dd></template
+              >
+            </dl>
+          </section>
+        </aside>
+      </div>
+    </template>
+  </section>
+</template>
+<style scoped>
+.order-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+}
+.order-detail-main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  min-width: 0;
+}
+.order-detail-summary {
+  display: grid;
+  gap: 18px;
+}
+.order-description {
+  grid-column: 1/-1;
+}
+.order-description p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+.order-total {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+form {
+  display: grid;
+  gap: 12px;
+}
+.status-label,
+.order-dates dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+}
+.order-dates {
+  margin: 0;
+}
+.order-dates dd {
+  margin: 6px 0 18px;
+}
+.order-dates dd:last-child {
+  margin-bottom: 0;
+}
+.field-error {
+  margin-top: 12px;
+  color: #c74338;
+  line-height: 1.6;
+}
+@media (max-width: 1100px) {
+  .order-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .order-detail-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .order-detail-main,
+  .order-detail-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .order-detail-summary {
+    grid-row: 1;
+  }
+  .order-detail-summary .card {
+    padding: 16px;
+  }
+}
+</style>

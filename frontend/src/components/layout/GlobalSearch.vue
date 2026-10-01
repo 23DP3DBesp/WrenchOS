@@ -1,4 +1,5 @@
 <script setup>
+import { t } from '../../services/preferences'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { searchWrenchOS } from '../../services/search'
@@ -24,7 +25,7 @@ const groups = computed(() => [
     items: (data.value?.vehicles ?? []).map((car) => ({
       key: `car-${car.id}`,
       title: `${car.make} ${car.model}`,
-      subtitle: [car.plate, car.vin].filter(Boolean).join(' · ') || 'No plate or VIN recorded',
+      subtitle: [car.plate, car.vin].filter(Boolean).join(' · ') || t('No plate or VIN recorded'),
       to: { name: 'car-detail', params: { id: car.id } },
     })),
   },
@@ -36,7 +37,8 @@ const groups = computed(() => [
       key: `client-${client.id}`,
       title: client.name,
       subtitle:
-        [client.phone, client.email].filter(Boolean).join(' · ') || 'No contact details recorded',
+        [client.phone, client.email].filter(Boolean).join(' · ') ||
+        t('No contact details recorded'),
       to: { name: 'client-detail', params: { id: client.id } },
     })),
   },
@@ -49,9 +51,9 @@ const groups = computed(() => [
       title: `#${order.id} · ${order.car}`,
       subtitle:
         [order.plate, order.customer].filter(Boolean).join(' · ') ||
-        'No plate or customer recorded',
+        t('No plate or customer recorded'),
       status: order.status,
-      to: { name: 'orders', query: { edit: order.id } },
+      to: { name: 'order-detail', params: { id: order.id } },
     })),
   },
 ])
@@ -135,8 +137,13 @@ function openResult() {
     "
   >
     <header class="card-heading">
-      <h2 id="search-title">Search WrenchOS</h2>
-      <button type="button" class="icon-button" aria-label="Close search" @click="emit('close')">
+      <h2 id="search-title">{{ $t('Search WrenchOS') }}</h2>
+      <button
+        type="button"
+        class="icon-button"
+        :aria-label="$t('Close search')"
+        @click="emit('close')"
+      >
         <AppIcon name="close" />
       </button>
     </header>
@@ -145,8 +152,8 @@ function openResult() {
         ref="input"
         v-model="query"
         maxlength="255"
-        aria-label="Search cars, clients and orders"
-        placeholder="Plate, VIN, name, phone or order number…"
+        :aria-label="$t('Search cars, clients and orders')"
+        :placeholder="$t('Plate, VIN, name, phone or order number…')"
         role="combobox"
         aria-autocomplete="list"
         aria-controls="search-results"
@@ -158,31 +165,33 @@ function openResult() {
         @keydown.enter.prevent="openResult"
       />
     </div>
-    <p class="search-scope">Find a vehicle, client or order. Open an order to edit it.</p>
-    <div v-if="loading" class="empty-block" role="status">Searching…</div>
+    <p class="search-scope">
+      {{ $t('Find a vehicle, client or order. Open an order to edit it.') }}
+    </p>
+    <div v-if="loading" class="empty-block" role="status">{{ $t('Searching…') }}</div>
     <div v-else-if="error" class="empty-block" role="alert">
-      <span>{{ error }}</span
-      ><button type="button" class="button secondary" @click="search">Retry</button>
+      <span>{{ $t(error) }}</span
+      ><button type="button" class="button secondary" @click="search">{{ $t('Retry') }}</button>
     </div>
     <div v-else-if="!query.trim()" class="empty-block">
-      <strong>What are you looking for?</strong
-      ><span>Enter a plate, VIN, client contact or order number.</span>
+      <strong> {{ $t('What are you looking for?') }} </strong
+      ><span> {{ $t('Enter a plate, VIN, client contact or order number.') }} </span>
     </div>
     <div v-else-if="data && !results.length" class="empty-block" role="status">
-      No matching results.<span>Try a shorter name, plate or VIN.</span>
+      {{ $t('No matching results.') }} <span> {{ $t('Try a shorter name, plate or VIN.') }} </span>
     </div>
     <div
       id="search-results"
       class="search-results grouped-results"
       role="listbox"
-      aria-label="Search results"
+      :aria-label="$t('Search results')"
       :aria-busy="loading"
       v-show="data && !loading && !error"
     >
       <template v-for="group in groups" :key="group.key">
         <div v-if="group.items.length" role="group" :aria-labelledby="`search-group-${group.key}`">
           <h3 :id="`search-group-${group.key}`" class="result-heading">
-            {{ group.label }}
+            {{ $t(group.label) }}
             <span>{{ group.items.length }}{{ data.has_more[group.key] ? '+' : '' }}</span>
           </h3>
           <RouterLink
@@ -205,10 +214,11 @@ function openResult() {
       </template>
     </div>
     <p v-if="hasMore && !loading && !error" class="search-scope">
-      Showing the first 5 matches per group. Add more detail to narrow your search.
+      {{ $t('Showing the first 5 matches per group. Add more detail to narrow your search.') }}
     </p>
     <footer class="search-footer">
-      <span>↑ ↓ to navigate</span><span>Enter to open</span><span>Esc to close</span>
+      <span> {{ $t('↑ ↓ to navigate') }} </span><span> {{ $t('Enter to open') }} </span
+      ><span> {{ $t('Esc to close') }} </span>
     </footer>
   </dialog>
 </template>
@@ -234,10 +244,10 @@ function openResult() {
   color: inherit;
 }
 .search-result[aria-selected='true'] {
-  background: #ecf3fc;
+  background: var(--selection);
 }
 .search-result:hover {
-  background: #f1f6fb;
+  background: var(--surface-soft);
 }
 .result-copy {
   flex: 1;

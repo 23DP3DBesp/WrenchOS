@@ -57,23 +57,23 @@ function cancel() {
 </script>
 <template>
   <section class="client-editor">
-    <RouterLink :to="{ name: 'cars' }" class="back-link">← All cars</RouterLink>
+    <RouterLink :to="{ name: 'cars' }" class="back-link"> {{ $t('← All cars') }} </RouterLink>
     <header class="resource-header">
       <div>
-        <h1>{{ editing ? 'Edit car' : 'New car' }}</h1>
+        <h1>{{ editing ? $t('Edit car') : $t('New car') }}</h1>
         <p>
           {{
             editing
-              ? 'Keep vehicle information up to date.'
-              : 'Register a vehicle and link it to an existing client.'
+              ? $t('Keep vehicle information up to date.')
+              : $t('Register a vehicle and link it to an existing client.')
           }}
         </p>
       </div>
     </header>
-    <div v-if="loading" class="card empty-block" role="status">Loading vehicle…</div>
+    <div v-if="loading" class="card empty-block" role="status">{{ $t('Loading vehicle…') }}</div>
     <div v-else-if="error" class="card empty-block" role="alert">
-      <strong>{{ error }}</strong
-      ><button type="button" class="button secondary" @click="load">Retry</button>
+      <strong>{{ $t(error) }}</strong
+      ><button type="button" class="button secondary" @click="load">{{ $t('Retry') }}</button>
     </div>
     <VehicleForm
       v-else
