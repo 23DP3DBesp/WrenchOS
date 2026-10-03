@@ -146,6 +146,7 @@ function editOrder(order) {
     description: order.description ?? '',
     customer_request: order.customer_request ?? '',
     status: order.status,
+    pricing_mode: order.pricing_mode,
     price: order.price == null ? null : Number(order.price),
     vehicle_id: order.vehicle_id ?? null,
     mileage: order.mileage ?? null,
@@ -182,7 +183,7 @@ async function handleSubmit() {
     customer,
     description,
     customer_request: newOrder.value.customer_request,
-    price,
+    ...(id !== null && newOrder.value.pricing_mode !== 'automatic' ? { price } : {}),
     vehicle_id,
     mileage: mileage === '' ? null : mileage,
   }
@@ -367,7 +368,7 @@ onMounted(loadOrders)
             $error(fieldErrors.mileage[0])
           }}</span>
         </div>
-        <div class="form-group">
+        <div v-if="editingOrderId && newOrder.pricing_mode !== 'automatic'" class="form-group">
           <label for="price"> {{ $t('Price') }} </label>
 
           <input
@@ -386,6 +387,9 @@ onMounted(loadOrders)
           }}</span>
         </div>
 
+        <p v-if="!editingOrderId || newOrder.pricing_mode === 'automatic'" class="card-footnote">
+          {{ $t('The total is calculated from parts and labour.') }}
+        </p>
         <div v-if="editingOrderId" class="form-group">
           <label for="status"> {{ $t('Status') }} </label>
 
@@ -547,7 +551,7 @@ fieldset.form-grid {
   border-color: #b42318;
 }
 button:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 .orders-page {
@@ -597,14 +601,14 @@ button:focus-visible {
 }
 
 .primary-button {
-  border: 1px solid #1763b4;
+  border: 1px solid var(--action);
 
-  color: #fff;
-  background: #1763b4;
+  color: var(--action-text);
+  background: var(--action);
 }
 
 .primary-button:hover:not(:disabled) {
-  background: #124f92;
+  background: #f0fc46;
 }
 
 .secondary-button {

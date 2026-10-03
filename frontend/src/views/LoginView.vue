@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import AppIcon from '../components/common/AppIcon.vue'
 import { useRouter } from 'vue-router'
 import { login, homeFor, sessionError } from '../services/auth'
 import { locale, theme } from '../services/preferences'
@@ -29,6 +30,28 @@ async function submit() {
 </script>
 <template>
   <main class="login-page">
+    <aside class="login-intro">
+      <div class="login-wordmark"><AppIcon name="wrench" /><span>WrenchOS</span></div>
+      <div class="login-message">
+        <p class="eyebrow">{{ $t('Workshop workspace') }}</p>
+        <h1>{{ $t('Every repair. In focus.') }}</h1>
+        <p>
+          {{ $t('Vehicles, people and the work between them. One clear view of your workshop.') }}
+        </p>
+      </div>
+      <div class="login-features">
+        <div>
+          <AppIcon name="orders" /><span>{{ $t('Orders and current statuses') }}</span>
+        </div>
+        <div>
+          <AppIcon name="car" /><span>{{ $t('A service history for every vehicle') }}</span>
+        </div>
+        <div>
+          <AppIcon name="clients" /><span>{{ $t('The right access for every role') }}</span>
+        </div>
+      </div>
+      <span class="login-signature">SERVICE. TRACK. DRIVE.</span>
+    </aside>
     <section class="card auth-card">
       <div class="auth-preferences">
         <select v-model="locale" :aria-label="$t('Language')">
@@ -38,8 +61,8 @@ async function submit() {
           {{ $t(theme === 'light' ? 'Dark theme' : 'Light theme') }}
         </button>
       </div>
-      <strong class="auth-brand">WrenchOS</strong>
-      <h1>{{ $t('Sign in') }}</h1>
+      <span class="eyebrow">{{ $t('Welcome back') }}</span>
+      <h2>{{ $t('Sign in') }}</h2>
       <p>{{ $t('Your workshop, connected.') }}</p>
       <p v-if="sessionError" role="alert">{{ $t('Could not connect to the server.') }}</p>
       <form class="auth-form" @submit.prevent="submit">

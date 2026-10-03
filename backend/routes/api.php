@@ -11,6 +11,7 @@ use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'role:Admin,Mechanic'])->group(function () {
+    Route::post('/orders/{order}/automatic-pricing', [OrderController::class, 'automaticPricing']);
     Route::get('/orders/{order}', [OrderController::class, 'show']);
     Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus']);
     Route::get('/orders', [OrderController::class, 'index']);

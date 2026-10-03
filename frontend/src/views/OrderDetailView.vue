@@ -8,6 +8,9 @@ import OrderLineItems from '../components/orders/OrderLineItems.vue'
 import OrderParts from '../components/orders/OrderParts.vue'
 import StatusBadge from '../components/common/StatusBadge.vue'
 import AppIcon from '../components/common/AppIcon.vue'
+const pricingError = ref(false)
+const pricingBusy = ref(false)
+let pricingVersion = 0
 const route = useRoute()
 const order = ref(null)
 const loading = ref(false)
@@ -21,6 +24,9 @@ const selectedStatus = ref('')
 let controller
 let generation = 0
 async function load() {
+  pricingVersion++
+  pricingBusy.value = false
+  pricingError.value = false
   controller?.abort()
   const request = new AbortController()
   controller = request
@@ -57,7 +63,8 @@ async function saveStatus() {
   try {
     const result = await ordersApi.status(id, selectedStatus.value)
     if (version === generation) {
-      order.value = result
+      order.value.status = result.status
+      order.value.completed_at = result.completed_at
       selectedStatus.value = result.status
       saved.value = true
     }
@@ -69,6 +76,24 @@ async function saveStatus() {
           : 'Could not save the status. Refresh to check the current status before retrying.'
   } finally {
     if (version === generation) saving.value = false
+  }
+}
+async function refreshPricing(convert = false) {
+  const id = order.value?.id
+  const version = ++pricingVersion
+  pricingBusy.value = true
+  pricingError.value = false
+  try {
+    const result = convert ? await ordersApi.automaticPricing(id) : await ordersApi.get(id)
+    if (order.value?.id === id && version === pricingVersion) {
+      order.value.price = result.price
+      order.value.pricing = result.pricing
+      order.value.pricing_mode = result.pricing_mode
+    }
+  } catch {
+    if (version === pricingVersion) pricingError.value = true
+  } finally {
+    if (version === pricingVersion) pricingBusy.value = false
   }
 }
 function date(value) {
@@ -186,11 +211,17 @@ onUnmounted(() => {
             </header>
             <p>{{ order.description || $t('No description') }}</p>
           </section>
-          <OrderParts :key="order.id" :order-id="order.id" @busy="partsBusy = $event" />
+          <OrderParts
+            :key="order.id"
+            :order-id="order.id"
+            @changed="refreshPricing()"
+            @busy="partsBusy = $event"
+          />
           <OrderLineItems
             :key="'labour-' + order.id"
             kind="labour"
             :order-id="order.id"
+            @changed="refreshPricing()"
             @busy="labourBusy = $event"
           />
         </div>
@@ -228,8 +259,47 @@ onUnmounted(() => {
             </header>
             <strong class="order-total">{{ money(order.price) }}</strong>
             <p class="card-footnote">
-              {{ $t('Manually entered order total. Parts and labour are recorded separately at this stage.') }}
+              {{
+                $t(
+                  order.pricing_mode === 'automatic'
+                    ? 'The total is calculated from parts and labour.'
+                    : 'This order uses a previously entered total.',
+                )
+              }}
             </p>
+          </section>
+          <section v-if="order.pricing" class="card pricing-breakdown">
+            <h2>{{ $t('Cost breakdown') }}</h2>
+            <dl>
+              <dt>{{ $t('Parts') }}</dt>
+              <dd>{{ money(order.pricing.parts) }}</dd>
+              <dt>{{ $t('Labour') }}</dt>
+              <dd>{{ money(order.pricing.labour) }}</dd>
+              <dt>{{ $t('Calculated total') }}</dt>
+              <dd>{{ money(order.pricing.total) }}</dd>
+              <dt>{{ $t('Purchase price') }}</dt>
+              <dd>{{ money(order.pricing.purchase) }}</dd>
+              <dt>{{ $t('Part margin') }}</dt>
+              <dd>{{ money(order.pricing.parts_margin) }}</dd>
+            </dl>
+            <p v-if="pricingError" role="alert">
+              {{ $t('Could not refresh the total.') }}
+              <button class="button secondary" @click="refreshPricing()">{{ $t('Retry') }}</button>
+            </p>
+            <p v-if="pricingBusy" role="status">{{ $t('Updating total…') }}</p>
+            <template v-if="order.pricing_mode !== 'automatic'"
+              ><p class="card-footnote">
+                {{ $t('Switching replaces the entered total with the sum of parts and labour.') }}
+              </p>
+              <button
+                type="button"
+                class="button secondary"
+                :disabled="pricingBusy || partsBusy || labourBusy"
+                @click="refreshPricing(true)"
+              >
+                {{ $t('Use calculated total') }}
+              </button></template
+            >
           </section>
           <section class="card">
             <header class="card-heading">

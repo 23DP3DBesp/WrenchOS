@@ -10,6 +10,9 @@ export const orderStatuses = [
 ]
 
 export const ordersApi = {
+  async automaticPricing(id) {
+    return (await api.post(`/orders/${id}/automatic-pricing`)).data
+  },
   async get(id, signal) {
     return (await api.get(`/orders/${id}`, { signal })).data
   },

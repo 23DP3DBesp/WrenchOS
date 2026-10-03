@@ -79,7 +79,6 @@ class OrderApiTest extends TestCase
             'car' => 'The car field is required.',
             'plate' => 'The plate field is required.',
             'customer' => 'The customer field is required.',
-            'price' => 'The price field is required.',
         ]);
         $this->assertDatabaseCount('orders', 0);
     }

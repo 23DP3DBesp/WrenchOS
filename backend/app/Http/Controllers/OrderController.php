@@ -19,7 +19,7 @@ class OrderController extends Controller
 
     public function show(Order $order): JsonResponse
     {
-        return response()->json($order->load(['vehicle', 'client']));
+        return response()->json($order->load(['vehicle', 'client'])->setAttribute('pricing', $order->pricingSummary()));
     }
 
     public function updateStatus(Request $request, Order $order): JsonResponse
@@ -33,7 +33,7 @@ class OrderController extends Controller
             return $current;
         });
 
-        return response()->json($order->fresh(['vehicle', 'client']));
+        return $this->show($order->fresh());
     }
 
     public function vehicleOrders(Request $request, Vehicle $vehicle): JsonResponse
@@ -46,7 +46,9 @@ class OrderController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $this->validatedOrder($request);
-        $order = Order::create([...$validated, 'status' => 'Waiting']);
+        $order = new Order([...$validated, 'price' => $validated['price'] ?? 0, 'status' => 'Waiting']);
+        $order->pricing_mode = array_key_exists('price', $validated) ? 'manual' : 'automatic';
+        $order->save();
 
         return response()->json($order->fresh(), 201);
     }
@@ -73,6 +75,17 @@ class OrderController extends Controller
         return response()->json($order->fresh());
     }
 
+    public function automaticPricing(Order $order): JsonResponse
+    {
+        DB::transaction(function () use ($order): void {
+            $current = Order::lockForUpdate()->findOrFail($order->id);
+            $current->pricing_mode = 'automatic';
+            $current->recalculatePrice();
+        });
+
+        return $this->show($order->fresh());
+    }
+
     public function destroy(Order $order): Response
     {
         $order->delete();
@@ -88,7 +101,7 @@ class OrderController extends Controller
         $rules = [
             'customer_request' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'price' => ['required', 'numeric', 'min:0'],
+            'price' => $order?->pricing_mode === 'automatic' ? ['exclude'] : ['sometimes', 'required', 'numeric', 'min:0'],
             'mileage' => ['sometimes', 'nullable', 'integer', 'between:0,9999999'],
         ];
         if ($order) {

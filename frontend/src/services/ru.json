@@ -404,5 +404,20 @@
   "No orders yet.": "Заказов пока нет.",
   "No items yet.": "Позиции пока не добавлены.",
   "Loading…": "Загрузка…",
-  "Manually entered order total. Parts and labour are recorded separately at this stage.": "Итог указан вручную. На этом этапе детали и работы учитываются отдельно."
+  "Manually entered order total. Parts and labour are recorded separately at this stage.": "Итог указан вручную. На этом этапе детали и работы учитываются отдельно.",
+  "The total is calculated from parts and labour.": "Итог рассчитывается по стоимости деталей и работ.",
+  "This order uses a previously entered total.": "В заказе сохранён ранее указанный итог.",
+  "Cost breakdown": "Расчёт стоимости",
+  "Calculated total": "Сумма по позициям",
+  "Could not refresh the total.": "Не удалось обновить итог.",
+  "Updating total…": "Обновление суммы…",
+  "Switching replaces the entered total with the sum of parts and labour.": "Переход заменит указанный итог суммой деталей и работ.",
+  "Use calculated total": "Перейти на расчёт по позициям",
+  "Workshop workspace": "Рабочее пространство автосервиса",
+  "Every repair. In focus.": "Каждый ремонт. Под контролем.",
+  "Vehicles, people and the work between them. One clear view of your workshop.": "Автомобили, клиенты и работа команды — всё, что нужно для ясной картины в сервисе.",
+  "Orders and current statuses": "Заказы и текущие статусы",
+  "A service history for every vehicle": "История обслуживания каждого автомобиля",
+  "The right access for every role": "Свой уровень доступа для каждой роли",
+  "Welcome back": "С возвращением"
 }

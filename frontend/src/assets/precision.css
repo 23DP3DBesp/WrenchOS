@@ -1,0 +1,375 @@
+/* WrenchOS precision surfaces: restrained actions, readable operational data. */
+:root {
+  --action: #e4f222;
+  --action-text: #08090a;
+  --canvas: #f6f6f4;
+  --elevated: #eeefed;
+  --focus: #666b21;
+  font-feature-settings:
+    'cv01' on,
+    'ss03' on,
+    'zero' on;
+  letter-spacing: -0.01em;
+}
+:root[data-theme='dark'] {
+  --canvas: #08090a;
+  --elevated: #161718;
+  --focus: #d0d6e0;
+}
+body {
+  background: var(--canvas);
+}
+h1,
+h2,
+h3,
+strong,
+b {
+  font-weight: 510;
+}
+h1 {
+  letter-spacing: -0.022em;
+}
+h2,
+h3 {
+  letter-spacing: -0.012em;
+}
+:root .card,
+:root .stat-card,
+:root .quick-action {
+  border-radius: 12px;
+  border: 0.5px solid var(--border);
+  box-shadow: none;
+}
+:root .button {
+  border-radius: 6px;
+  font-weight: 510;
+  min-height: 36px;
+  padding: 8px 12px;
+}
+:root .button.primary {
+  background: var(--action);
+  color: var(--action-text);
+  border-color: var(--action);
+}
+:root .button.primary:hover:not(:disabled) {
+  background: #f0fc46;
+  border-color: #f0fc46;
+}
+:root .button.secondary {
+  color: var(--text);
+  background: transparent;
+}
+:root .button.secondary:hover:not(:disabled),
+:root .subtle-link:hover {
+  background: var(--elevated);
+}
+:root input,
+:root textarea,
+:root select,
+:root .search-field,
+:root .global-search-trigger {
+  border-radius: 6px;
+}
+:root :is(button, a, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+:root .search-field:focus-within {
+  border-color: var(--focus);
+}
+:root .desktop-sidebar {
+  border-right: 0.5px solid var(--border);
+}
+:root .sidebar-inner {
+  padding: 24px 12px;
+}
+:root .brand {
+  gap: 10px;
+  margin-bottom: 28px;
+}
+:root .brand strong {
+  font-size: 21px;
+  font-weight: 510;
+  letter-spacing: -0.022em;
+}
+:root .brand > .app-icon {
+  width: 24px;
+  height: 24px;
+}
+:root .brand small {
+  font-size: 11px;
+  color: #8a8f98;
+}
+:root .navigation a,
+:root .navigation button {
+  border-radius: 6px;
+  font-weight: 400;
+  padding: 10px 12px;
+}
+:root .navigation a.selected {
+  background: #23252a;
+  color: #fff;
+  box-shadow: inset 2px 0 #d0d6e0;
+  font-weight: 510;
+}
+:root .navigation a:hover {
+  background: #161718;
+}
+:root .sidebar-footer {
+  background: transparent;
+  border-color: #23252a;
+}
+:root .nav-divider {
+  background: #23252a;
+}
+:root .topbar {
+  border-bottom: 0.5px solid var(--border);
+}
+:root .global-search-trigger {
+  background: transparent;
+}
+:root .stat-card strong {
+  font-size: 30px;
+  font-weight: 510;
+  letter-spacing: -0.022em;
+}
+:root .stat-icon,
+:root .quick-icon {
+  background: var(--elevated);
+  color: var(--text);
+  border-radius: 6px;
+}
+:root .quick-action strong,
+:root .account-label strong {
+  font-weight: 510;
+}
+:root .status-badge {
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 400;
+}
+:root .amount,
+:root .order-total,
+:root kbd,
+:root .order-id {
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+:root .workshop-note {
+  background: var(--surface);
+  color: var(--text);
+  border: 0.5px solid var(--border);
+}
+:root .workshop-note p,
+:root .workshop-note .eyebrow {
+  color: var(--muted);
+}
+:root .workshop-note a {
+  color: var(--text);
+}
+:root .resource-tabs button[aria-selected='true'] {
+  color: var(--text);
+  border-color: var(--text);
+  font-weight: 510;
+}
+:root .pricing-breakdown {
+  display: grid;
+  gap: 16px;
+}
+.pricing-breakdown dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.pricing-breakdown dt {
+  color: var(--muted);
+}
+.pricing-breakdown dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+:root .login-page {
+  min-height: 100dvh;
+  max-width: 1200px;
+  margin: auto;
+  padding: 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 100px;
+  background: var(--canvas);
+}
+:root .login-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+.login-wordmark {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 22px;
+  letter-spacing: -0.022em;
+}
+.login-wordmark .app-icon {
+  width: 27px;
+  height: 27px;
+}
+.login-message {
+  display: grid;
+  gap: 18px;
+}
+.login-message h1 {
+  font-size: 48px;
+  line-height: 1.08;
+  max-width: 460px;
+}
+.login-message > p:last-child {
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 390px;
+  font-size: 15px;
+}
+.login-features {
+  display: grid;
+  gap: 0;
+  border-top: 0.5px solid var(--border);
+}
+.login-features > div {
+  padding: 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 0.5px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+.login-features .app-icon {
+  width: 18px;
+  height: 18px;
+}
+.login-signature {
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+:root .auth-card {
+  padding: 28px;
+  width: 100%;
+  gap: 20px;
+  background: var(--surface);
+  align-self: center;
+}
+.auth-card h2 {
+  font-size: 28px;
+}
+.auth-card > p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+:root .auth-preferences {
+  margin-bottom: 12px;
+  gap: 8px;
+}
+.auth-preferences select {
+  font-size: 12px;
+}
+:root .auth-form label {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+:root .auth-form input {
+  padding: 11px 12px;
+  background: var(--elevated);
+}
+:root .auth-form .button.primary {
+  margin-top: 10px;
+  min-height: 42px;
+}
+:root .auth-card .card-footnote {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 0.5px solid var(--border);
+  font-size: 12px;
+}
+@media (max-width: 950px) {
+  :root .login-page {
+    gap: 40px;
+    padding: 40px;
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+  .login-message h1 {
+    font-size: 38px;
+  }
+}
+@media (max-width: 720px) {
+  :root .login-page {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 32px 20px;
+    justify-content: center;
+  }
+  :root .login-intro {
+    gap: 0;
+    align-self: start;
+  }
+  .login-message,
+  .login-features,
+  .login-signature {
+    display: none;
+  }
+  :root .auth-card {
+    max-width: 440px;
+  }
+  .login-wordmark {
+    font-size: 20px;
+  }
+  .topbar .global-search-trigger > span {
+    display: none;
+  }
+  .topbar .global-search-trigger {
+    flex: 0 0 auto;
+  }
+}
+
+:root {
+  --navy: #0f1011;
+  --blue: #34373b;
+}
+:root[data-theme='dark'] {
+  --blue: #d0d6e0;
+}
+:root strong,
+:root b {
+  font-weight: 510;
+}
+:root .primary-button,
+:root .secondary-button {
+  border-radius: 6px;
+}
+:root .client-field input,
+:root .client-field textarea {
+  border-color: var(--border);
+}
+:root .auth-form input {
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-card {
+    animation: precision-arrive 180ms ease-out;
+  }
+  @keyframes precision-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

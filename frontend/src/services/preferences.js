@@ -10,7 +10,7 @@ function saved(key, fallback, allowed) {
   }
 }
 export const locale = ref(saved('wrenchos-language', 'ru', ['ru', 'en']))
-export const theme = ref(saved('wrenchos-theme', 'light', ['light', 'dark']))
+export const theme = ref(saved('wrenchos-theme', 'dark', ['light', 'dark']))
 export const localeTag = () => (locale.value === 'ru' ? 'ru-RU' : 'en-GB')
 export function t(key, values = {}) {
   if (key == null) return ''

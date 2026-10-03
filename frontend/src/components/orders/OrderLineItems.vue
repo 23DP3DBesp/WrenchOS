@@ -48,7 +48,7 @@ const labourLabels = {
     'Enter a fixed customer price. No hourly rate or duration is required.',
 }
 const ui = (key, values) => t(isLabour ? labourLabels[key] || key : key, values)
-const emit = defineEmits(['busy'])
+const emit = defineEmits(['busy', 'changed'])
 const parts = ref([])
 const loading = ref(true)
 const loadError = ref('')
@@ -145,6 +145,7 @@ async function save() {
       : [part, ...parts.value]
     showForm.value = false
     notice.value = id ? 'Part updated.' : 'Part added.'
+    emit('changed')
   } catch (failure) {
     if (!mounted) return
     fields.value = failure.response?.data?.errors ?? {}
@@ -186,6 +187,7 @@ async function remove(part) {
     if (editingId.value === part.id) showForm.value = false
     confirmingId.value = null
     notice.value = 'Part deleted.'
+    emit('changed')
   } catch {
     if (mounted)
       error.value = 'Could not delete the part. Refresh the list to check its current state.'

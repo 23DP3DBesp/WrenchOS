@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 class Order extends Model
 {
@@ -34,6 +35,38 @@ class Order extends Model
     protected function casts(): array
     {
         return ['vehicle_id' => 'integer', 'client_id' => 'integer', 'mileage' => 'integer', 'completed_at' => 'datetime'];
+    }
+
+    public function pricingSummary(): array
+    {
+        $parts = $this->parts()->get(['purchase_price', 'customer_price']);
+        $labours = $this->labours()->get(['customer_price']);
+        $cents = static function ($amount): int {
+            [$whole, $fraction] = explode('.', (string) $amount);
+
+            return (int) $whole * 100 + (int) $fraction;
+        };
+        $partsTotal = $parts->sum(fn ($part) => $cents($part->customer_price));
+        $purchase = $parts->sum(fn ($part) => $cents($part->purchase_price));
+        $labourTotal = $labours->sum(fn ($labour) => $cents($labour->customer_price));
+        $format = static fn (int $value): string => number_format($value / 100, 2, '.', '');
+
+        return ['parts' => $format($partsTotal), 'labour' => $format($labourTotal),
+            'purchase' => $format($purchase), 'parts_margin' => $format($partsTotal - $purchase),
+            'total' => $format($partsTotal + $labourTotal)];
+    }
+
+    public function recalculatePrice(): void
+    {
+        if ($this->pricing_mode !== 'automatic') {
+            return;
+        }
+        $total = $this->pricingSummary()['total'];
+        if ((float) $total > 99999999.99) {
+            throw ValidationException::withMessages(['customer_price' => 'The order total must not exceed 99999999.99.']);
+        }
+        $this->price = $total;
+        $this->save();
     }
 
     public function labours(): HasMany

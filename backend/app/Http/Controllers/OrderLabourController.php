@@ -7,6 +7,7 @@ use App\Models\OrderLabour;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 class OrderLabourController extends Controller
 {
@@ -17,19 +18,37 @@ class OrderLabourController extends Controller
 
     public function store(Request $request, Order $order): JsonResponse
     {
-        return response()->json($order->labours()->create($this->validatedLabour($request))->fresh(), 201);
+        $data = $this->validatedLabour($request);
+        $item = DB::transaction(function () use ($order, $data) {
+            $current = Order::lockForUpdate()->findOrFail($order->id);
+            $item = $current->labours()->create($data);
+            $current->recalculatePrice();
+
+            return $item;
+        });
+
+        return response()->json($item->fresh(), 201);
     }
 
     public function update(Request $request, Order $order, OrderLabour $labour): JsonResponse
     {
-        $labour->update($this->validatedLabour($request));
+        $data = $this->validatedLabour($request);
+        DB::transaction(function () use ($order, $labour, $data): void {
+            $current = Order::lockForUpdate()->findOrFail($order->id);
+            $current->labours()->findOrFail($labour->id)->update($data);
+            $current->recalculatePrice();
+        });
 
         return response()->json($labour->fresh());
     }
 
     public function destroy(Order $order, OrderLabour $labour): Response
     {
-        $labour->delete();
+        DB::transaction(function () use ($order, $labour): void {
+            $current = Order::lockForUpdate()->findOrFail($order->id);
+            $current->labours()->findOrFail($labour->id)->delete();
+            $current->recalculatePrice();
+        });
 
         return response()->noContent();
     }

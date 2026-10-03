@@ -7,6 +7,7 @@ use App\Models\OrderPart;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 class OrderPartController extends Controller
 {
@@ -17,19 +18,37 @@ class OrderPartController extends Controller
 
     public function store(Request $request, Order $order): JsonResponse
     {
-        return response()->json($order->parts()->create($this->validatedPart($request))->fresh(), 201);
+        $data = $this->validatedPart($request);
+        $item = DB::transaction(function () use ($order, $data) {
+            $current = Order::lockForUpdate()->findOrFail($order->id);
+            $item = $current->parts()->create($data);
+            $current->recalculatePrice();
+
+            return $item;
+        });
+
+        return response()->json($item->fresh(), 201);
     }
 
     public function update(Request $request, Order $order, OrderPart $part): JsonResponse
     {
-        $part->update($this->validatedPart($request));
+        $data = $this->validatedPart($request);
+        DB::transaction(function () use ($order, $part, $data): void {
+            $current = Order::lockForUpdate()->findOrFail($order->id);
+            $current->parts()->findOrFail($part->id)->update($data);
+            $current->recalculatePrice();
+        });
 
         return response()->json($part->fresh());
     }
 
     public function destroy(Order $order, OrderPart $part): Response
     {
-        $part->delete();
+        DB::transaction(function () use ($order, $part): void {
+            $current = Order::lockForUpdate()->findOrFail($order->id);
+            $current->parts()->findOrFail($part->id)->delete();
+            $current->recalculatePrice();
+        });
 
         return response()->noContent();
     }
