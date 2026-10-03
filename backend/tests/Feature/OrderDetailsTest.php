@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
+use App\Models\User;
 use App\Models\Vehicle;
 use Database\Factories\OrderFactory;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -11,6 +12,12 @@ use Tests\TestCase;
 class OrderDetailsTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create(['role' => 'Mechanic']));
+    }
 
     public function test_details_keep_intake_customer_when_vehicle_has_a_new_owner(): void
     {

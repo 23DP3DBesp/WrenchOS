@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\OrderPart;
+use App\Models\User;
 use Database\Factories\OrderFactory;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -11,6 +12,12 @@ use Tests\TestCase;
 class OrderPartTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create(['role' => 'Mechanic']));
+    }
 
     public function test_parts_are_listed_only_for_the_selected_order_newest_first(): void
     {

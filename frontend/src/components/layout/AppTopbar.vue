@@ -1,4 +1,23 @@
 <script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { currentUser, logout } from '../../services/auth'
+const router = useRouter()
+const signingOut = ref(false)
+const signOutError = ref(false)
+async function signOut() {
+  signingOut.value = true
+  signOutError.value = false
+  try {
+    await logout()
+    router.replace('/login')
+  } catch {
+    signOutError.value = true
+  } finally {
+    signingOut.value = false
+  }
+}
+defineProps({ portal: Boolean })
 import AppIcon from '../common/AppIcon.vue'
 import { locale, theme } from '../../services/preferences'
 defineEmits(['search', 'menu'])
@@ -7,18 +26,20 @@ defineEmits(['search', 'menu'])
   <header class="topbar">
     <button
       type="button"
+      v-if="!portal"
       class="icon-button mobile-menu"
       :aria-label="$t('Open navigation')"
       @click="$emit('menu')"
     >
       <AppIcon name="menu" />
     </button>
-    <button type="button" class="global-search-trigger" @click="$emit('search')">
+    <button v-if="!portal" type="button" class="global-search-trigger" @click="$emit('search')">
       <AppIcon name="search" /><span>
         {{ $t('Search cars, clients, orders…') }}
         <small> {{ $t('(e.g. AB-1234, Denis)') }} </small></span
       ><kbd>Ctrl K</kbd>
     </button>
+    <strong v-if="portal">WrenchOS</strong>
     <div class="topbar-preferences">
       <label class="language-switch"
         ><span class="sr-only"> {{ $t('Language') }} </span
@@ -38,24 +59,24 @@ defineEmits(['search', 'menu'])
       </button>
     </div>
     <div class="topbar-account">
-      <button
-        type="button"
-        class="icon-button"
-        disabled
-        :aria-label="$t('Notifications — not available yet')"
-        :title="$t('Notifications are not available yet')"
-      >
-        <AppIcon name="bell" />
-      </button>
-      <div
-        class="account-label"
-        :title="$t('Staff accounts will be connected in the authentication phase')"
-      >
+      <div class="account-label">
         <span class="avatar"><AppIcon name="user" /></span
         ><span
-          ><strong> {{ $t('Workshop') }} </strong><small> {{ $t('Staff workspace') }} </small></span
+          ><strong>{{ currentUser?.name }}</strong
+          ><small>{{ $t(currentUser?.role) }}</small></span
         >
       </div>
     </div>
+    <button
+      class="button secondary signout-button"
+      type="button"
+      :disabled="signingOut"
+      @click="signOut"
+    >
+      {{ $t(signingOut ? 'Signing out…' : 'Sign out') }}
+    </button>
+    <p v-if="signOutError" class="signout-error" role="alert">
+      {{ $t('Could not sign out. Try again.') }}
+    </p>
   </header>
 </template>

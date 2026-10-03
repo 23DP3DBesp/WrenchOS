@@ -31,6 +31,8 @@ export function validationMessage(message) {
   if (locale.value === 'en') return message
   const fields = {
     name: 'Имя',
+    password: 'Пароль',
+    role: 'Роль',
     phone: 'Телефон',
     email: 'Эл. почта',
     make: 'Марка',
@@ -57,6 +59,11 @@ export function validationMessage(message) {
   if (match) {
     const label = fields[match[1]] || t(match[1])
     const rule = match[2]
+    if (rule === 'has already been taken') return `${label}: это значение уже используется.`
+    if (rule === 'must contain at least one letter') return 'Пароль должен содержать буквы.'
+    if (rule === 'must contain at least one number') return 'Пароль должен содержать цифры.'
+    const minimum = rule.match(/^must be at least (\d+) characters$/)
+    if (minimum) return `${label}: не менее ${minimum[1]} символов.`
     if (rule === 'is required') return `${label}: заполните поле.`
     if (rule === 'must be a valid email address')
       return 'Введите корректный адрес электронной почты.'

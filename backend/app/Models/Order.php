@@ -36,6 +36,11 @@ class Order extends Model
         return ['vehicle_id' => 'integer', 'client_id' => 'integer', 'mileage' => 'integer', 'completed_at' => 'datetime'];
     }
 
+    public function labours(): HasMany
+    {
+        return $this->hasMany(OrderLabour::class);
+    }
+
     public function parts(): HasMany
     {
         return $this->hasMany(OrderPart::class);

@@ -1,4 +1,5 @@
 <script setup>
+import { currentUser } from '../../services/auth'
 import AppIcon from '../common/AppIcon.vue'
 import { useRoute } from 'vue-router'
 const route = useRoute()
@@ -59,6 +60,13 @@ const upcoming = [
         <AppIcon name="settings" /><span> {{ $t('Settings') }} </span
         ><small> {{ $t('Soon') }} </small>
       </button>
+      <RouterLink
+        v-if="currentUser?.role === 'Admin'"
+        to="/users"
+        active-class="selected"
+        @click="$emit('navigate')"
+        ><AppIcon name="clients" /><span>{{ $t('Users') }}</span></RouterLink
+      >
     </nav>
     <div class="sidebar-footer">
       <AppIcon name="wrench" /><strong>

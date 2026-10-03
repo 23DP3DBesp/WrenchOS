@@ -1,6 +1,19 @@
 import axios from 'axios'
-
-export default axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api',
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   headers: { Accept: 'application/json' },
+  withCredentials: true,
+  withXSRFToken: true,
 })
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (
+      [401, 419].includes(error.response?.status) &&
+      !['/auth/login', '/auth/me'].includes(error.config?.url)
+    )
+      window.dispatchEvent(new Event('wrench-session-expired'))
+    return Promise.reject(error)
+  },
+)
+export default api

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { ordersApi, orderStatuses } from '../services/orders'
 import { localeTag } from '../services/preferences'
 import { money } from '../services/format'
+import OrderLineItems from '../components/orders/OrderLineItems.vue'
 import OrderParts from '../components/orders/OrderParts.vue'
 import StatusBadge from '../components/common/StatusBadge.vue'
 import AppIcon from '../components/common/AppIcon.vue'
@@ -12,6 +13,7 @@ const order = ref(null)
 const loading = ref(false)
 const saving = ref(false)
 const partsBusy = ref(false)
+const labourBusy = ref(false)
 const error = ref('')
 const statusError = ref('')
 const saved = ref(false)
@@ -98,14 +100,14 @@ onUnmounted(() => {
         </div>
         <div class="resource-actions">
           <StatusBadge :status="order.status" /><RouterLink
-            v-if="!saving && !partsBusy"
+            v-if="!saving && !partsBusy && !labourBusy"
             :to="{ name: 'orders', query: { edit: order.id } }"
             class="button secondary"
             >{{ $t('Edit order') }}</RouterLink
           ><button
             type="button"
             class="button secondary"
-            :disabled="saving || partsBusy"
+            :disabled="saving || partsBusy || labourBusy"
             @click="load"
           >
             {{ $t('Refresh') }}
@@ -185,6 +187,12 @@ onUnmounted(() => {
             <p>{{ order.description || $t('No description') }}</p>
           </section>
           <OrderParts :key="order.id" :order-id="order.id" @busy="partsBusy = $event" />
+          <OrderLineItems
+            :key="'labour-' + order.id"
+            kind="labour"
+            :order-id="order.id"
+            @busy="labourBusy = $event"
+          />
         </div>
         <aside class="order-detail-summary" :aria-label="$t('Order summary')">
           <section class="card">
@@ -220,7 +228,7 @@ onUnmounted(() => {
             </header>
             <strong class="order-total">{{ money(order.price) }}</strong>
             <p class="card-footnote">
-              {{ $t('Manually entered order total. Parts are recorded separately at this stage.') }}
+              {{ $t('Manually entered order total. Parts and labour are recorded separately at this stage.') }}
             </p>
           </section>
           <section class="card">

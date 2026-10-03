@@ -1,0 +1,151 @@
+.login-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at top left, var(--surface), var(--surface-soft));
+}
+.auth-card {
+  width: min(100%, 440px);
+  padding: 32px;
+  display: grid;
+  gap: 18px;
+}
+.auth-brand {
+  font-size: 24px;
+  color: var(--blue);
+}
+.auth-preferences {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.auth-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.auth-form input,
+.auth-form select,
+.auth-preferences select {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+.auth-form label {
+  font-weight: 600;
+}
+.auth-form small {
+  color: var(--muted);
+}
+.accounts-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.account-panel {
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.account-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.account-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.account-list small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.portal-page {
+  max-width: 1100px;
+  margin: auto;
+  padding: 28px;
+}
+.portal-car {
+  margin-bottom: 20px;
+}
+.portal-order {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.portal-order summary {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+.portal-order summary::before {
+  content: '+';
+  color: var(--blue);
+}
+.portal-order[open] summary::before {
+  content: '−';
+}
+.portal-order summary > strong:last-child {
+  margin-left: auto;
+}
+.portal-order-body {
+  padding: 20px 0;
+  display: grid;
+  gap: 12px;
+}
+.signout-button {
+  white-space: nowrap;
+}
+.signout-error {
+  position: absolute;
+  right: 16px;
+  top: 70px;
+  background: var(--surface);
+  padding: 14px;
+  border: 1px solid var(--border);
+  z-index: 30;
+}
+@media (max-width: 800px) {
+  .accounts-grid {
+    grid-template-columns: 1fr;
+  }
+  .auth-card,
+  .account-panel {
+    padding: 20px;
+  }
+  .portal-page {
+    padding: 18px;
+  }
+  .topbar .global-search-trigger small,
+  .topbar .global-search-trigger kbd {
+    display: none;
+  }
+}
+
+.auth-preferences .button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.auth-preferences select {
+  min-width: 0;
+}
+.auth-card .card-footnote {
+  font-size: 12px;
+  line-height: 1.6;
+}
