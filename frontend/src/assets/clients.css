@@ -105,7 +105,7 @@
 .client-field label {
   color: #475b72;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 510;
 }
 .client-field label small {
   margin-left: 8px;
@@ -115,7 +115,7 @@
   width: 100%;
   min-height: 43px;
   border: 1px solid #dce3ec;
-  border-radius: 7px;
+  border-radius: 6px;
   padding: 10px 12px;
   background: var(--surface);
   color: var(--text);

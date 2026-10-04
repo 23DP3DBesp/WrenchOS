@@ -47,7 +47,7 @@ onMounted(load)
       <p v-if="!car.orders.length">{{ $t('No orders yet.') }}</p>
       <details v-for="order in car.orders" :key="order.id" class="portal-order">
         <summary>
-          <strong>#{{ order.id }}</strong
+          <strong class="order-id">#{{ order.id }}</strong
           ><span>{{ $t(order.status) }}</span
           ><strong>{{ money(order.price) }}</strong>
         </summary>

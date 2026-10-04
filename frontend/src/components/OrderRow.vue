@@ -113,7 +113,7 @@ const emit = defineEmits(['edit', 'delete'])
 .vehicle {
   overflow: hidden;
 
-  font-weight: 500;
+  font-weight: 510;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -140,7 +140,7 @@ const emit = defineEmits(['edit', 'delete'])
   padding: 7px 10px;
 
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 6px;
 
   color: var(--text);
   background: var(--surface);

@@ -69,6 +69,11 @@ class Order extends Model
         $this->save();
     }
 
+    public function notes(): HasMany
+    {
+        return $this->hasMany(OrderNote::class);
+    }
+
     public function labours(): HasMany
     {
         return $this->hasMany(OrderLabour::class);

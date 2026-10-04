@@ -5,6 +5,7 @@ import { ordersApi, orderStatuses } from '../services/orders'
 import { localeTag } from '../services/preferences'
 import { money } from '../services/format'
 import OrderLineItems from '../components/orders/OrderLineItems.vue'
+import OrderNotes from '../components/orders/OrderNotes.vue'
 import OrderParts from '../components/orders/OrderParts.vue'
 import StatusBadge from '../components/common/StatusBadge.vue'
 import AppIcon from '../components/common/AppIcon.vue'
@@ -15,6 +16,7 @@ const route = useRoute()
 const order = ref(null)
 const loading = ref(false)
 const saving = ref(false)
+const notesBusy = ref(false)
 const partsBusy = ref(false)
 const labourBusy = ref(false)
 const error = ref('')
@@ -125,14 +127,14 @@ onUnmounted(() => {
         </div>
         <div class="resource-actions">
           <StatusBadge :status="order.status" /><RouterLink
-            v-if="!saving && !partsBusy && !labourBusy"
+            v-if="!saving && !partsBusy && !labourBusy && !notesBusy"
             :to="{ name: 'orders', query: { edit: order.id } }"
             class="button secondary"
             >{{ $t('Edit order') }}</RouterLink
           ><button
             type="button"
             class="button secondary"
-            :disabled="saving || partsBusy || labourBusy"
+            :disabled="saving || partsBusy || labourBusy || notesBusy"
             @click="load"
           >
             {{ $t('Refresh') }}
@@ -224,6 +226,7 @@ onUnmounted(() => {
             @changed="refreshPricing()"
             @busy="labourBusy = $event"
           />
+          <OrderNotes :key="'notes-' + order.id" :order-id="order.id" @busy="notesBusy = $event" />
         </div>
         <aside class="order-detail-summary" :aria-label="$t('Order summary')">
           <section class="card">
@@ -294,7 +297,7 @@ onUnmounted(() => {
               <button
                 type="button"
                 class="button secondary"
-                :disabled="pricingBusy || partsBusy || labourBusy"
+                :disabled="pricingBusy || partsBusy || labourBusy || notesBusy"
                 @click="refreshPricing(true)"
               >
                 {{ $t('Use calculated total') }}
@@ -352,7 +355,7 @@ onUnmounted(() => {
   line-height: 1.8;
 }
 .order-total {
-  font-size: 30px;
+  font-size: 32px;
   font-variant-numeric: tabular-nums;
 }
 form {
@@ -369,7 +372,7 @@ select {
   min-height: 42px;
   padding: 8px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--surface);
   color: var(--text);
 }

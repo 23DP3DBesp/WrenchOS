@@ -223,7 +223,7 @@ onUnmounted(() => {
       <button
         ref="addButton"
         type="button"
-        class="button primary"
+        class="button secondary"
         :disabled="busy || showForm || loading || !!loadError"
         :aria-expanded="showForm"
         :aria-controls="fieldId('part-editor')"
@@ -314,7 +314,7 @@ onUnmounted(() => {
         <div class="part-actions">
           <button type="button" class="button secondary" :disabled="busy" @click="close">
             {{ ui('Cancel') }}</button
-          ><button type="submit" class="button primary" :disabled="busy">
+          ><button type="submit" class="button secondary" :disabled="busy">
             <span v-if="saving" class="busy-spinner" aria-hidden="true"></span
             >{{ ui(saving ? 'Saving…' : 'Save part') }}
           </button>
@@ -449,7 +449,7 @@ onUnmounted(() => {
   padding: 18px;
   background: var(--surface-soft);
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 6px;
   margin-bottom: 18px;
 }
 h3 {
@@ -472,7 +472,7 @@ h3 {
 textarea {
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 6px;
   resize: vertical;
   min-width: 0;
 }
@@ -519,7 +519,7 @@ textarea {
 }
 .part-prices dd {
   margin: 6px 0 0;
-  font-weight: 600;
+  font-weight: 590;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -536,7 +536,7 @@ textarea {
   padding: 14px;
   background: var(--surface-soft);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
 }
 .part-confirm p {
   font-size: 13px;

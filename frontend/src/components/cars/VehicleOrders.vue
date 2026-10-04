@@ -44,7 +44,7 @@ const created = (value) => new Date(value).toLocaleDateString(localeTag())
       <h2>{{ history ? $t('Service history') : $t('Orders') }}</h2>
       <RouterLink
         :to="{ name: 'orders', query: { new: '1', vehicle: vehicleId } }"
-        class="button primary"
+        class="button secondary"
       >
         {{ $t('New order') }}
       </RouterLink>

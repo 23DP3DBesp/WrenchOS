@@ -419,5 +419,19 @@
   "Orders and current statuses": "Заказы и текущие статусы",
   "A service history for every vehicle": "История обслуживания каждого автомобиля",
   "The right access for every role": "Свой уровень доступа для каждой роли",
-  "Welcome back": "С возвращением"
+  "Welcome back": "С возвращением",
+  "Internal notes": "Внутренние заметки",
+  "Only workshop staff can see these notes.": "Эти заметки видны только сотрудникам сервиса.",
+  "New note": "Новая заметка",
+  "Add note": "Добавить заметку",
+  "Note added.": "Заметка добавлена.",
+  "Note deleted.": "Заметка удалена.",
+  "Loading notes…": "Загрузка заметок…",
+  "No notes yet. Record observations and decisions here.": "Заметок пока нет. Здесь можно записывать наблюдения и решения.",
+  "Could not load notes. Try again.": "Не удалось загрузить заметки. Попробуйте ещё раз.",
+  "Could not save the note. Your text is preserved. Check the list before retrying.": "Не удалось сохранить заметку. Текст остался в форме. Проверьте список перед повторной попыткой.",
+  "Could not delete the note. Refresh the list and check your permissions.": "Не удалось удалить заметку. Обновите список и проверьте права доступа.",
+  "Delete note by {author}": "Удалить заметку: {author}",
+  "Delete this note? This cannot be undone.": "Удалить заметку? Отменить удаление нельзя.",
+  "Notes pages": "Страницы заметок"
 }

@@ -3,6 +3,7 @@
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderLabourController;
+use App\Http\Controllers\OrderNoteController;
 use App\Http\Controllers\OrderPartController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\SearchController;
@@ -26,6 +27,9 @@ Route::middleware(['auth:sanctum', 'role:Admin,Mechanic'])->group(function () {
     Route::get('/vehicles/{vehicle}/history', [OrderController::class, 'vehicleHistory']);
 
     Route::scopeBindings()->group(function () {
+        Route::get('/orders/{order}/notes', [OrderNoteController::class, 'index']);
+        Route::post('/orders/{order}/notes', [OrderNoteController::class, 'store']);
+        Route::delete('/orders/{order}/notes/{note}', [OrderNoteController::class, 'destroy']);
         Route::get('/orders/{order}/parts', [OrderPartController::class, 'index']);
         Route::post('/orders/{order}/parts', [OrderPartController::class, 'store']);
         Route::put('/orders/{order}/parts/{part}', [OrderPartController::class, 'update']);

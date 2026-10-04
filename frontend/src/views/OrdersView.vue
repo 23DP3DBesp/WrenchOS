@@ -247,7 +247,7 @@ onMounted(loadOrders)
         <button
           ref="newOrderButton"
           :disabled="isBusy || isLoading"
-          class="primary-button"
+          :class="showForm ? 'secondary-button' : 'primary-button'"
           type="button"
           @click="openCreateForm"
         >
@@ -570,8 +570,8 @@ button:focus-visible {
 .page-header h1 {
   margin: 0;
 
-  font-size: 28px;
-  font-weight: 600;
+  font-size: 32px;
+  font-weight: 590;
   line-height: 1.2;
 }
 
@@ -587,10 +587,10 @@ button:focus-visible {
   min-height: 40px;
   padding: 9px 16px;
 
-  border-radius: 8px;
+  border-radius: 6px;
 
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 510;
 
   cursor: pointer;
 
@@ -646,8 +646,8 @@ button:focus-visible {
 .form-header h2 {
   margin: 0;
 
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 590;
 }
 
 .form-header p {
@@ -681,7 +681,7 @@ button:focus-visible {
   color: var(--muted);
 
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 510;
 }
 
 .form-group input,
@@ -691,7 +691,7 @@ button:focus-visible {
   min-width: 0;
 
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   outline: none;
 
   color: var(--text);
@@ -722,7 +722,7 @@ button:focus-visible {
 .form-group select:focus,
 .form-group textarea:focus {
   border-color: #999;
-  box-shadow: 0 0 0 3px rgb(0 0 0 / 5%);
+  box-shadow: none;
 }
 
 .description-field {
@@ -742,7 +742,7 @@ button:focus-visible {
   padding: 12px 14px;
 
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
 
   color: var(--text);
   background: var(--surface);
@@ -784,7 +784,7 @@ button:focus-visible {
   background: var(--surface-soft);
 
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 510;
 }
 
 .table-message,
@@ -805,7 +805,7 @@ button:focus-visible {
 
 .empty-state strong {
   color: var(--text);
-  font-weight: 500;
+  font-weight: 510;
 }
 
 @media (max-width: 1100px) {

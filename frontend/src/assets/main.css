@@ -68,14 +68,14 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 30px;
+  font-size: 32px;
   line-height: 1.25;
-  font-weight: 650;
+  font-weight: 590;
   letter-spacing: -0.7px;
 }
 h2 {
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 590;
   letter-spacing: -0.2px;
 }
 small {
@@ -142,7 +142,7 @@ small {
   stroke-width: 2.3;
 }
 .brand strong {
-  font-size: 26px;
+  font-size: 32px;
   letter-spacing: -0.9px;
 }
 .brand small {
@@ -167,7 +167,7 @@ small {
   width: 100%;
   min-height: 46px;
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: 6px;
   text-align: left;
 }
 .navigation a:hover {
@@ -177,7 +177,7 @@ small {
 .navigation a.selected {
   background: #344357;
   color: white;
-  font-weight: 600;
+  font-weight: 590;
 }
 .navigation button {
   color: #a9b5c5;
@@ -196,7 +196,7 @@ small {
   margin: auto 10px 0;
   padding: 24px 16px;
   border: 1px solid #364250;
-  border-radius: 9px;
+  border-radius: 6px;
   background: #1c2937;
 }
 .sidebar-footer .app-icon {
@@ -208,7 +208,7 @@ small {
   display: block;
   color: white;
   line-height: 1.5;
-  font-weight: 500;
+  font-weight: 510;
 }
 .sidebar-footer span {
   display: block;
@@ -240,7 +240,7 @@ small {
   color: var(--muted);
   background: var(--surface-soft);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   text-align: left;
 }
 .global-search-trigger > span {
@@ -272,7 +272,7 @@ small {
   background: transparent;
   width: 36px;
   height: 36px;
-  border-radius: 7px;
+  border-radius: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -294,7 +294,7 @@ small {
 .account-label strong {
   display: block;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 590;
 }
 .account-label small {
   display: block;
@@ -357,8 +357,8 @@ small {
 .quick-action {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 2px 3px #172c4403;
+  border-radius: 12px;
+  box-shadow: none;
 }
 .card {
   padding: 18px 20px;
@@ -396,8 +396,8 @@ small {
 }
 .stat-card strong {
   display: block;
-  font-size: 29px;
-  font-weight: 650;
+  font-size: 32px;
+  font-weight: 590;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -411,7 +411,7 @@ small {
   position: absolute;
   top: 12px;
   right: 12px;
-  font-size: 9px;
+  font-size: 10px;
 }
 .tone-blue {
   background: #e8f2ff;
@@ -435,7 +435,7 @@ small {
   padding: 5px 10px;
   font-size: 11px;
   line-height: 1.2;
-  border-radius: 100px;
+  border-radius: 9999px;
   white-space: nowrap;
 }
 .subtle-link {
@@ -504,7 +504,7 @@ small {
 }
 .vehicle-link strong {
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 510;
   display: block;
 }
 .vehicle-link small {
@@ -547,7 +547,7 @@ small {
 }
 .quick-action strong {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 590;
   display: block;
 }
 .quick-action small {
@@ -566,7 +566,7 @@ small {
 .quick-icon {
   width: 38px;
   height: 42px;
-  border-radius: 9px;
+  border-radius: 6px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -616,7 +616,7 @@ small {
 .activity-timeline strong {
   display: block;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 510;
 }
 .activity-timeline small {
   display: block;
@@ -639,12 +639,12 @@ small {
   padding: 8px 11px;
   border: 1px solid var(--border);
   background: var(--surface-soft);
-  border-radius: 7px;
+  border-radius: 6px;
   color: #62748d;
 }
 .search-field:focus-within {
   border-color: #669edb;
-  box-shadow: 0 0 0 2px #e6f0fc;
+  box-shadow: none;
 }
 .search-field input {
   width: 100%;
@@ -680,7 +680,7 @@ small {
 .compact-row strong {
   display: block;
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 510;
   overflow-wrap: anywhere;
 }
 .compact-row small {
@@ -711,7 +711,7 @@ small {
 .empty-block strong {
   color: var(--muted);
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 510;
 }
 .empty-block > span:not(.empty-icon) {
   max-width: 290px;
@@ -737,17 +737,17 @@ small {
   background: #f1f4f7;
   color: #748297;
   border-radius: 5px;
-  font-size: 9px;
+  font-size: 10px;
   padding: 5px 6px;
   white-space: nowrap;
 }
 .count-badge {
-  border-radius: 100px;
+  border-radius: 9999px;
   padding: 3px 7px;
   font-size: 11px;
 }
 .workshop-note {
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 23px;
   background: #192938;
   color: #edf3f8;
@@ -766,7 +766,7 @@ small {
 .workshop-note .eyebrow {
   color: #9caebd;
   letter-spacing: 1px;
-  font-size: 9px;
+  font-size: 10px;
 }
 .workshop-note h2 {
   font-size: 24px;
@@ -800,9 +800,9 @@ small {
   justify-content: center;
   border: 1px solid transparent;
   padding: 9px 13px;
-  border-radius: 7px;
+  border-radius: 6px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 510;
 }
 .button.secondary {
   border-color: var(--border);
@@ -823,7 +823,7 @@ small {
   border: 1px solid #f3d5b5;
   padding: 12px 15px;
   color: #855420;
-  border-radius: 8px;
+  border-radius: 6px;
   margin-bottom: 18px;
   font-size: 13px;
 }
@@ -861,7 +861,7 @@ dialog::backdrop {
   max-height: 85dvh;
   margin: 12vh auto auto;
   color: var(--text);
-  box-shadow: 0 18px 60px #0c182726;
+  box-shadow: none;
 }
 .search-dialog .search-field {
   padding: 13px;
@@ -886,7 +886,7 @@ dialog::backdrop {
   align-items: center;
   gap: 13px;
   padding: 13px 10px;
-  border-radius: 7px;
+  border-radius: 6px;
   cursor: pointer;
 }
 .search-results li[aria-selected='true'] {
@@ -983,7 +983,7 @@ dialog::backdrop {
     height: 42px;
   }
   .stat-card strong {
-    font-size: 26px;
+    font-size: 32px;
   }
   .stat-card div > span {
     font-size: 11px;
@@ -1087,7 +1087,7 @@ dialog::backdrop {
     height: 32px;
   }
   h1 {
-    font-size: 26px;
+    font-size: 32px;
   }
   .dashboard-header p {
     font-size: 13px;
@@ -1106,7 +1106,7 @@ dialog::backdrop {
     display: none;
   }
   .stat-card strong {
-    font-size: 26px;
+    font-size: 32px;
   }
   .stat-card div > span {
     font-size: 11px;

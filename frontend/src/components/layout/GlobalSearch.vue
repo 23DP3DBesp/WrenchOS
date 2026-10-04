@@ -240,7 +240,7 @@ function openResult() {
   align-items: center;
   gap: 12px;
   padding: 12px 10px;
-  border-radius: 7px;
+  border-radius: 6px;
   color: inherit;
 }
 .search-result[aria-selected='true'] {

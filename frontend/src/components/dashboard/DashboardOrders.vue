@@ -37,7 +37,7 @@ defineProps({ orders: { type: Array, default: () => [] } })
         <tbody>
           <tr v-for="order in orders.slice(0, 6)" :key="order.id">
             <td>
-              <RouterLink :to="{ name: 'order-detail', params: { id: order.id } }"
+              <RouterLink class="order-id" :to="{ name: 'order-detail', params: { id: order.id } }"
                 >#{{ order.id }}</RouterLink
               >
             </td>

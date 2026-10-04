@@ -3,7 +3,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: radial-gradient(ellipse at top left, var(--surface), var(--surface-soft));
+  background: var(--canvas);
 }
 .auth-card {
   width: min(100%, 440px);
@@ -35,12 +35,12 @@
   width: 100%;
   padding: 11px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--surface);
   color: var(--text);
 }
 .auth-form label {
-  font-weight: 600;
+  font-weight: 590;
 }
 .auth-form small {
   color: var(--muted);
