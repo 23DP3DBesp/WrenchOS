@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue'
+import AttachmentPreview from '../components/orders/AttachmentPreview.vue'
 import api from '../services/api'
 import AppTopbar from '../components/layout/AppTopbar.vue'
 import { localeTag } from '../services/preferences'
@@ -72,6 +73,13 @@ onMounted(load)
             </ul>
             <p v-if="!group.items.length">{{ $t('No items yet.') }}</p></template
           >
+          <h3 v-if="order.attachments?.length">{{ $t('Photos and videos') }}</h3>
+          <AttachmentPreview
+            v-for="attachment in order.attachments"
+            :key="attachment.id"
+            :attachment="attachment"
+            :order-id="order.id"
+          />
         </div>
       </details>
     </section>

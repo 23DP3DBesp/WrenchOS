@@ -17,6 +17,7 @@ import CarDetailView from '../views/CarDetailView.vue'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    { path: '/register', name: 'register', component: LoginView },
     { path: '/login', name: 'login', component: LoginView },
     { path: '/portal', name: 'portal', component: PortalView, meta: { roles: ['User'] } },
     {
@@ -51,7 +52,7 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const user = await ensureSession()
-  if (to.name === 'login') return user ? homeFor(user) : true
+  if (['login', 'register'].includes(to.name)) return user ? homeFor(user) : true
   if (!user) return { name: 'login' }
   if (to.meta.roles && !to.meta.roles.includes(user.role)) return homeFor(user)
   return true

@@ -1,10 +1,24 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import AppIcon from '../components/common/AppIcon.vue'
-import { useRouter } from 'vue-router'
-import { login, homeFor, sessionError } from '../services/auth'
+import { useRoute, useRouter } from 'vue-router'
+import { login, register, homeFor, sessionError } from '../services/auth'
 import { locale, theme } from '../services/preferences'
 const router = useRouter()
+const route = useRoute()
+const registering = computed(() => route.name === 'register')
+const name = ref(''),
+  confirmation = ref(''),
+  fields = ref({})
+watch(
+  () => route.name,
+  () => {
+    password.value = ''
+    confirmation.value = ''
+    error.value = ''
+    fields.value = {}
+  },
+)
 const email = ref(''),
   password = ref(''),
   busy = ref(false),
@@ -12,11 +26,28 @@ const email = ref(''),
 async function submit() {
   busy.value = true
   error.value = ''
+  fields.value = {}
   try {
-    const user = await login(email.value.trim(), password.value)
+    const user = registering.value
+      ? await register({
+          name: name.value.trim(),
+          email: email.value.trim(),
+          password: password.value,
+          password_confirmation: confirmation.value,
+        })
+      : await login(email.value.trim(), password.value)
     password.value = ''
+    confirmation.value = ''
     await router.replace(homeFor(user))
   } catch (failure) {
+    fields.value = registering.value ? failure.response?.data?.errors || {} : {}
+    if (registering.value) {
+      error.value =
+        failure.response?.status === 429
+          ? 'Too many attempts. Try again in a minute.'
+          : 'Could not register. Check the fields and try again.'
+      return
+    }
     error.value =
       failure.response?.status === 422
         ? 'The email or password is incorrect.'
@@ -61,12 +92,22 @@ async function submit() {
           {{ $t(theme === 'light' ? 'Dark theme' : 'Light theme') }}
         </button>
       </div>
-      <span class="eyebrow">{{ $t('Welcome back') }}</span>
-      <h2>{{ $t('Sign in') }}</h2>
+      <span class="eyebrow">{{ $t(registering ? 'Client registration' : 'Welcome back') }}</span>
+      <h2>{{ $t(registering ? 'Create your account' : 'Sign in') }}</h2>
       <p>{{ $t('Your workshop, connected.') }}</p>
       <p v-if="sessionError" role="alert">{{ $t('Could not connect to the server.') }}</p>
       <form class="auth-form" @submit.prevent="submit">
         <fieldset :disabled="busy">
+          <template v-if="registering"
+            ><label for="register-name">{{ $t('Name') }}</label
+            ><input
+              id="register-name"
+              v-model="name"
+              autocomplete="name"
+              required
+              maxlength="255"
+              :aria-invalid="!!fields.name"
+          /></template>
           <label for="login-email">{{ $t('Email') }}</label
           ><input
             id="login-email"
@@ -81,17 +122,54 @@ async function submit() {
             id="login-password"
             v-model="password"
             type="password"
-            autocomplete="current-password"
+            :autocomplete="registering ? 'new-password' : 'current-password'"
+            :minlength="registering ? 12 : undefined"
             required
             maxlength="255"
           />
+          <template v-if="registering"
+            ><small>{{ $t('At least 12 characters, including letters and numbers.') }}</small
+            ><label for="register-confirmation">{{ $t('Confirm password') }}</label
+            ><input
+              id="register-confirmation"
+              v-model="confirmation"
+              type="password"
+              autocomplete="new-password"
+              required
+              maxlength="255"
+          /></template>
+          <ul v-if="Object.keys(fields).length" role="alert">
+            <li v-for="(messages, field) in fields" :key="field">{{ $error(messages[0]) }}</li>
+          </ul>
           <p v-if="error" role="alert">{{ $t(error) }}</p>
           <button class="button primary" type="submit">
-            {{ $t(busy ? 'Signing in…' : 'Sign in') }}
+            {{
+              $t(
+                busy
+                  ? registering
+                    ? 'Creating account…'
+                    : 'Signing in…'
+                  : registering
+                    ? 'Register'
+                    : 'Sign in',
+              )
+            }}
           </button>
         </fieldset>
       </form>
-      <p class="card-footnote">{{ $t('Ask your workshop administrator for an account.') }}</p>
+      <p class="card-footnote">
+        {{ $t(registering ? 'Already have an account?' : 'New to WrenchOS?') }}
+        <RouterLink v-if="!busy" :to="registering ? '/login' : '/register'" class="auth-link">{{
+          $t(registering ? 'Sign in' : 'Register')
+        }}</RouterLink>
+      </p>
+      <p v-if="registering" class="card-footnote">
+        {{
+          $t(
+            'Registration creates a client account. Your workshop links your vehicles after checking your details.',
+          )
+        }}
+      </p>
     </section>
   </main>
 </template>

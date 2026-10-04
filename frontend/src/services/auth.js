@@ -50,3 +50,12 @@ export async function logout() {
   currentUser.value = null
   checked = true
 }
+
+export async function register(payload) {
+  await csrf()
+  const { data } = await api.post('/auth/register', payload)
+  currentUser.value = data
+  checked = true
+  sessionError.value = false
+  return data
+}

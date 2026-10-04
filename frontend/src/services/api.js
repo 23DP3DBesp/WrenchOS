@@ -10,7 +10,7 @@ api.interceptors.response.use(
   (error) => {
     if (
       [401, 419].includes(error.response?.status) &&
-      !['/auth/login', '/auth/me'].includes(error.config?.url)
+      !['/auth/login', '/auth/register', '/auth/me'].includes(error.config?.url)
     )
       window.dispatchEvent(new Event('wrench-session-expired'))
     return Promise.reject(error)

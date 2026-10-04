@@ -5,6 +5,7 @@ import { ordersApi, orderStatuses } from '../services/orders'
 import { localeTag } from '../services/preferences'
 import { money } from '../services/format'
 import OrderLineItems from '../components/orders/OrderLineItems.vue'
+import OrderAttachments from '../components/orders/OrderAttachments.vue'
 import OrderNotes from '../components/orders/OrderNotes.vue'
 import OrderParts from '../components/orders/OrderParts.vue'
 import StatusBadge from '../components/common/StatusBadge.vue'
@@ -16,6 +17,7 @@ const route = useRoute()
 const order = ref(null)
 const loading = ref(false)
 const saving = ref(false)
+const attachmentsBusy = ref(false)
 const notesBusy = ref(false)
 const partsBusy = ref(false)
 const labourBusy = ref(false)
@@ -127,14 +129,14 @@ onUnmounted(() => {
         </div>
         <div class="resource-actions">
           <StatusBadge :status="order.status" /><RouterLink
-            v-if="!saving && !partsBusy && !labourBusy && !notesBusy"
+            v-if="!saving && !partsBusy && !labourBusy && !notesBusy && !attachmentsBusy"
             :to="{ name: 'orders', query: { edit: order.id } }"
             class="button secondary"
             >{{ $t('Edit order') }}</RouterLink
           ><button
             type="button"
             class="button secondary"
-            :disabled="saving || partsBusy || labourBusy || notesBusy"
+            :disabled="saving || partsBusy || labourBusy || notesBusy || attachmentsBusy"
             @click="load"
           >
             {{ $t('Refresh') }}
@@ -226,6 +228,11 @@ onUnmounted(() => {
             @changed="refreshPricing()"
             @busy="labourBusy = $event"
           />
+          <OrderAttachments
+            :key="'attachments-' + order.id"
+            :order-id="order.id"
+            @busy="attachmentsBusy = $event"
+          />
           <OrderNotes :key="'notes-' + order.id" :order-id="order.id" @busy="notesBusy = $event" />
         </div>
         <aside class="order-detail-summary" :aria-label="$t('Order summary')">
@@ -297,7 +304,7 @@ onUnmounted(() => {
               <button
                 type="button"
                 class="button secondary"
-                :disabled="pricingBusy || partsBusy || labourBusy || notesBusy"
+                :disabled="pricingBusy || partsBusy || labourBusy || notesBusy || attachmentsBusy"
                 @click="refreshPricing(true)"
               >
                 {{ $t('Use calculated total') }}

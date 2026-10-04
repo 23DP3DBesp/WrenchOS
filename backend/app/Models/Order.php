@@ -69,6 +69,11 @@ class Order extends Model
         $this->save();
     }
 
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(OrderAttachment::class);
+    }
+
     public function notes(): HasMany
     {
         return $this->hasMany(OrderNote::class);

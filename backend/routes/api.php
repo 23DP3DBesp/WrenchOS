@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\OrderAttachmentController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderLabourController;
 use App\Http\Controllers\OrderNoteController;
@@ -27,6 +28,10 @@ Route::middleware(['auth:sanctum', 'role:Admin,Mechanic'])->group(function () {
     Route::get('/vehicles/{vehicle}/history', [OrderController::class, 'vehicleHistory']);
 
     Route::scopeBindings()->group(function () {
+        Route::get('/orders/{order}/attachments', [OrderAttachmentController::class, 'index']);
+        Route::post('/orders/{order}/attachments', [OrderAttachmentController::class, 'store'])->middleware('throttle:30,1');
+        Route::patch('/orders/{order}/attachments/{attachment}', [OrderAttachmentController::class, 'update']);
+        Route::delete('/orders/{order}/attachments/{attachment}', [OrderAttachmentController::class, 'destroy']);
         Route::get('/orders/{order}/notes', [OrderNoteController::class, 'index']);
         Route::post('/orders/{order}/notes', [OrderNoteController::class, 'store']);
         Route::delete('/orders/{order}/notes/{note}', [OrderNoteController::class, 'destroy']);
@@ -50,3 +55,5 @@ Route::middleware(['auth:sanctum', 'role:Admin'])->group(function () {
     Route::post('/users', [StaffUserController::class, 'store']);
 });
 Route::get('/portal', [PortalController::class, 'index'])->middleware(['auth:sanctum', 'role:User']);
+
+Route::get('/orders/{order}/attachments/{attachment}/file', [OrderAttachmentController::class, 'file'])->middleware(['auth:sanctum', 'role:Admin,Mechanic,User'])->scopeBindings();

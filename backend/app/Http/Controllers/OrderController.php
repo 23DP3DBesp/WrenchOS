@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
@@ -88,7 +89,9 @@ class OrderController extends Controller
 
     public function destroy(Order $order): Response
     {
+        $paths = $order->attachments()->pluck('path')->all();
         $order->delete();
+        Storage::disk('local')->delete($paths);
 
         return response()->noContent();
     }

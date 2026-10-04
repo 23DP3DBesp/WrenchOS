@@ -498,3 +498,9 @@ h3 {
     letter-spacing: -0.012em;
   }
 }
+
+.auth-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--text);
+}
