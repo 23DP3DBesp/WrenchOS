@@ -4,27 +4,29 @@ import AppIcon from '../common/AppIcon.vue'
 import { useRoute } from 'vue-router'
 const route = useRoute()
 defineEmits(['navigate'])
-const upcoming = [
-  ['document', 'Documents'],
-  ['calendar', 'Calendar'],
-  ['reports', 'Reports'],
-]
 </script>
 <template>
   <div class="sidebar-inner">
     <RouterLink
-      to="/"
+      :to="currentUser?.role === 'Mechanic' ? '/work' : '/'"
       class="brand"
       :aria-label="$t('WrenchOS dashboard')"
       @click="$emit('navigate')"
     >
       <AppIcon name="wrench" /><span
-        ><strong>WrenchOS</strong><small> {{ $t('Service. Track. Drive.') }} </small></span
+        ><strong>WrenchOS</strong><small>{{ $t('Workshop workspace') }}</small></span
       >
     </RouterLink>
     <nav :aria-label="$t('Main navigation')" class="navigation">
-      <RouterLink to="/" exact-active-class="selected" @click="$emit('navigate')"
+      <RouterLink
+        v-if="currentUser?.role === 'Admin'"
+        to="/"
+        exact-active-class="selected"
+        @click="$emit('navigate')"
         ><AppIcon name="dashboard" /><span> {{ $t('Dashboard') }} </span></RouterLink
+      >
+      <RouterLink to="/work" active-class="selected" @click="$emit('navigate')"
+        ><AppIcon name="wrench" /><span>{{ $t('Workshop floor') }}</span></RouterLink
       >
       <RouterLink
         to="/orders"
@@ -45,21 +47,23 @@ const upcoming = [
         @click="$emit('navigate')"
         ><AppIcon name="clients" /><span> {{ $t('Clients') }} </span></RouterLink
       >
-      <button
-        v-for="[icon, label] in upcoming"
-        :key="label"
-        type="button"
-        disabled
-        :title="$t('{feature} is not available yet', { feature: $t(label) })"
+      <RouterLink to="/documents" active-class="selected" @click="$emit('navigate')"
+        ><AppIcon name="document" /><span>{{ $t('Documents') }}</span></RouterLink
       >
-        <AppIcon :name="icon" /><span>{{ $t(label) }}</span
-        ><small> {{ $t('Soon') }} </small>
-      </button>
+      <RouterLink to="/calendar" active-class="selected" @click="$emit('navigate')"
+        ><AppIcon name="calendar" /><span>{{ $t('Calendar') }}</span></RouterLink
+      >
+      <RouterLink
+        v-if="currentUser?.role === 'Admin'"
+        to="/reports"
+        active-class="selected"
+        @click="$emit('navigate')"
+        ><AppIcon name="reports" /><span>{{ $t('Reports') }}</span></RouterLink
+      >
       <div class="nav-divider"></div>
-      <button type="button" disabled :title="$t('Settings is not available yet')">
-        <AppIcon name="settings" /><span> {{ $t('Settings') }} </span
-        ><small> {{ $t('Soon') }} </small>
-      </button>
+      <RouterLink to="/settings" active-class="selected" @click="$emit('navigate')"
+        ><AppIcon name="settings" /><span>{{ $t('Settings') }}</span></RouterLink
+      >
       <RouterLink
         v-if="currentUser?.role === 'Admin'"
         to="/users"
@@ -68,11 +72,5 @@ const upcoming = [
         ><AppIcon name="clients" /><span>{{ $t('Users') }}</span></RouterLink
       >
     </nav>
-    <div class="sidebar-footer">
-      <AppIcon name="wrench" /><strong>
-        {{ $t('Better service.') }} <br />
-        {{ $t('Happier drivers.') }} </strong
-      ><span> {{ $t('Your workshop, organised.') }} </span>
-    </div>
   </div>
 </template>

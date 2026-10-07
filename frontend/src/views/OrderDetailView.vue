@@ -1,15 +1,46 @@
 <script setup>
-import { onUnmounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { ordersApi, orderStatuses } from '../services/orders'
-import { localeTag } from '../services/preferences'
+import { localeTag, t } from '../services/preferences'
 import { money } from '../services/format'
 import OrderLineItems from '../components/orders/OrderLineItems.vue'
 import OrderAttachments from '../components/orders/OrderAttachments.vue'
 import OrderNotes from '../components/orders/OrderNotes.vue'
 import OrderParts from '../components/orders/OrderParts.vue'
+import HoverHint from '../components/common/HoverHint.vue'
 import StatusBadge from '../components/common/StatusBadge.vue'
 import AppIcon from '../components/common/AppIcon.vue'
+const partsPanel = ref(null),
+  labourPanel = ref(null),
+  notesPanel = ref(null),
+  attachmentsPanel = ref(null)
+async function quickAction(kind) {
+  const panel = {
+    parts: partsPanel,
+    labour: labourPanel,
+    notes: notesPanel,
+    attachments: attachmentsPanel,
+  }[kind]?.value
+  if (!panel) return
+  if (kind === 'attachments') panel.choose()
+  else if (kind === 'notes') panel.focus()
+  else await panel.open()
+  await nextTick()
+  panel.$el?.scrollIntoView({ behavior: 'auto', block: 'start' })
+}
+function beforeUnload(event) {
+  if (attachmentsBusy.value || saving.value) {
+    event.preventDefault()
+    event.returnValue = ''
+  }
+}
+onMounted(() => window.addEventListener('beforeunload', beforeUnload))
+onBeforeRouteLeave(
+  () =>
+    !(attachmentsBusy.value || saving.value) ||
+    window.confirm(t('A file or request is still pending. Leave this repair?')),
+)
 const pricingError = ref(false)
 const pricingBusy = ref(false)
 let pricingVersion = 0
@@ -65,7 +96,7 @@ async function saveStatus() {
   statusError.value = ''
   saved.value = false
   try {
-    const result = await ordersApi.status(id, selectedStatus.value)
+    const result = await ordersApi.status(id, selectedStatus.value, order.value.status)
     if (version === generation) {
       order.value.status = result.status
       order.value.completed_at = result.completed_at
@@ -75,9 +106,11 @@ async function saveStatus() {
   } catch (failure) {
     if (version === generation)
       statusError.value =
-        failure.response?.status === 404
-          ? 'This order no longer exists. Reload the orders before continuing.'
-          : 'Could not save the status. Refresh to check the current status before retrying.'
+        failure.response?.status === 409
+          ? 'The status changed. Refresh before trying again.'
+          : failure.response?.status === 404
+            ? 'This order no longer exists. Reload the orders before continuing.'
+            : 'Could not save the status. Refresh to check the current status before retrying.'
   } finally {
     if (version === generation) saving.value = false
   }
@@ -108,12 +141,13 @@ watch(selectedStatus, () => {
   saved.value = false
 })
 onUnmounted(() => {
+  window.removeEventListener('beforeunload', beforeUnload)
   generation++
   controller?.abort()
 })
 </script>
 <template>
-  <section>
+  <section class="repair-page">
     <RouterLink :to="{ name: 'orders' }" class="back-link">{{ $t('← All orders') }}</RouterLink>
     <div v-if="loading" class="card empty-block" role="status">{{ $t('Loading order…') }}</div>
     <div v-else-if="error" class="card empty-block" role="alert">
@@ -123,11 +157,14 @@ onUnmounted(() => {
     <template v-else-if="order">
       <header class="resource-header">
         <div>
-          <span class="eyebrow">{{ $t('Work order') }}</span>
-          <h1>{{ $t('Order #') }}{{ order.id }}</h1>
-          <p>{{ order.car }} · {{ order.plate || $t('No plate') }}</p>
+          <span class="eyebrow">{{ $t('Order #') }}{{ order.id }}</span>
+          <h1 class="repair-plate">{{ order.plate || order.car }}</h1>
+          <p>{{ order.car }}</p>
         </div>
         <div class="resource-actions">
+          <RouterLink class="button secondary" :to="`/documents/${order.id}`">{{
+            $t('Print / Save PDF')
+          }}</RouterLink>
           <StatusBadge :status="order.status" /><RouterLink
             v-if="!saving && !partsBusy && !labourBusy && !notesBusy && !attachmentsBusy"
             :to="{ name: 'orders', query: { edit: order.id } }"
@@ -143,8 +180,80 @@ onUnmounted(() => {
           </button>
         </div>
       </header>
+      <div class="repair-toolbar" :aria-label="$t('Repair actions')">
+        <div class="module-actions">
+          <button class="button secondary" type="button" @click="quickAction('notes')">
+            {{ $t('Add note') }}
+          </button>
+          <button class="button secondary" type="button" @click="quickAction('attachments')">
+            {{ $t('Add photo / video') }}
+          </button>
+          <button class="button secondary" type="button" @click="quickAction('labour')">
+            {{ $t('Add work item') }}
+          </button>
+          <button class="button secondary" type="button" @click="quickAction('parts')">
+            {{ $t('Add part') }}
+          </button>
+        </div>
+        <label class="repair-status"
+          >{{ $t('Status')
+          }}<select v-model="selectedStatus" :disabled="saving" @change="saveStatus">
+            <option v-for="status in orderStatuses" :key="status" :value="status">
+              {{ $t(status) }}
+            </option>
+          </select></label
+        >
+        <p v-if="statusError" role="alert">
+          {{ $t(statusError) }}
+          <button class="button secondary" :disabled="saving || attachmentsBusy" @click="load">
+            {{ $t('Reload') }}
+          </button>
+        </p>
+        <p v-else-if="saved" role="status">{{ $t('Status saved.') }}</p>
+      </div>
       <div class="order-detail-grid">
         <div class="order-detail-main">
+          <section class="card order-description">
+            <header class="card-heading">
+              <h2>{{ $t('Customer request') }}</h2>
+            </header>
+            <p>{{ order.customer_request || $t('No customer request recorded') }}</p>
+          </section>
+          <section class="card order-description">
+            <header class="card-heading">
+              <h2>{{ $t('Work description') }}</h2>
+            </header>
+            <p>{{ order.description || $t('No description') }}</p>
+          </section>
+          <OrderParts
+            ref="partsPanel"
+            :key="order.id"
+            :order-id="order.id"
+            @changed="refreshPricing()"
+            @busy="partsBusy = $event"
+          />
+          <OrderLineItems
+            ref="labourPanel"
+            :key="'labour-' + order.id"
+            kind="labour"
+            :order-id="order.id"
+            @changed="refreshPricing()"
+            @busy="labourBusy = $event"
+          />
+          <OrderAttachments
+            ref="attachmentsPanel"
+            :key="'attachments-' + order.id"
+            :order-id="order.id"
+            @busy="attachmentsBusy = $event"
+          />
+          <OrderNotes
+            ref="notesPanel"
+            :key="'notes-' + order.id"
+            :order-id="order.id"
+            @busy="notesBusy = $event"
+          />
+        </div>
+        <aside class="order-detail-summary" :aria-label="$t('Order summary')">
           <section class="card">
             <header class="card-heading">
               <h2>{{ $t('Vehicle') }}</h2>
@@ -167,9 +276,7 @@ onUnmounted(() => {
               class="button secondary"
               >{{ $t('Open car') }}</RouterLink
             >
-            <p v-else class="card-footnote">
-              {{ $t('This order uses manually entered vehicle details.') }}
-            </p>
+            <HoverHint v-else :text="$t('This order uses manually entered vehicle details.')" />
           </section>
           <section class="card">
             <header class="card-heading">
@@ -177,6 +284,9 @@ onUnmounted(() => {
               <AppIcon name="user" />
             </header>
             <h2>{{ order.customer || $t('Not recorded') }}</h2>
+            <p v-if="!order.client && order.appointment?.phone">
+              <a :href="`tel:${order.appointment.phone}`">{{ order.appointment.phone }}</a>
+            </p>
             <dl v-if="order.client" class="client-contact">
               <dt>{{ $t('Phone') }}</dt>
               <dd>
@@ -199,69 +309,18 @@ onUnmounted(() => {
               class="button secondary"
               >{{ $t('Open client') }}</RouterLink
             >
-            <p class="card-footnote">
-              {{ $t('The customer name is saved at intake. Linked contact details are current.') }}
-            </p>
+            <HoverHint
+              :text="
+                $t('The customer name is saved at intake. Linked contact details are current.')
+              "
+            />
           </section>
-          <section class="card order-description">
-            <header class="card-heading">
-              <h2>{{ $t('Customer request') }}</h2>
-            </header>
-            <p>{{ order.customer_request || $t('No customer request recorded') }}</p>
-          </section>
-          <section class="card order-description">
-            <header class="card-heading">
-              <h2>{{ $t('Work description') }}</h2>
-            </header>
-            <p>{{ order.description || $t('No description') }}</p>
-          </section>
-          <OrderParts
-            :key="order.id"
-            :order-id="order.id"
-            @changed="refreshPricing()"
-            @busy="partsBusy = $event"
-          />
-          <OrderLineItems
-            :key="'labour-' + order.id"
-            kind="labour"
-            :order-id="order.id"
-            @changed="refreshPricing()"
-            @busy="labourBusy = $event"
-          />
-          <OrderAttachments
-            :key="'attachments-' + order.id"
-            :order-id="order.id"
-            @busy="attachmentsBusy = $event"
-          />
-          <OrderNotes :key="'notes-' + order.id" :order-id="order.id" @busy="notesBusy = $event" />
-        </div>
-        <aside class="order-detail-summary" :aria-label="$t('Order summary')">
           <section class="card">
             <header class="card-heading">
               <h2>{{ $t('Status') }}</h2>
             </header>
-            <form @submit.prevent="saveStatus" :aria-busy="saving">
-              <label class="status-label" for="detail-status">{{
-                $t('Current repair status')
-              }}</label
-              ><select id="detail-status" v-model="selectedStatus" :disabled="saving">
-                <option v-for="status in orderStatuses" :value="status" :key="status">
-                  {{ $t(status) }}
-                </option></select
-              ><button
-                type="submit"
-                class="button primary"
-                :disabled="saving || selectedStatus === order.status"
-              >
-                {{ $t(saving ? 'Saving…' : 'Save status') }}
-              </button>
-            </form>
-            <p v-if="statusError" class="field-error" role="alert">{{ $t(statusError) }}</p>
-            <Transition name="feedback"
-              ><p v-if="saved" class="save-feedback" role="status">
-                <AppIcon name="check" />{{ $t('Status saved.') }}
-              </p></Transition
-            >
+            <StatusBadge :status="order.status" />
+            <HoverHint :text="$t('Use the status selector above. Changes save immediately.')" />
           </section>
           <section class="card">
             <header class="card-heading">
@@ -362,7 +421,7 @@ onUnmounted(() => {
   line-height: 1.8;
 }
 .order-total {
-  font-size: 32px;
+  font-size: 28px;
   font-variant-numeric: tabular-nums;
 }
 form {
@@ -411,7 +470,7 @@ select {
     grid-template-columns: minmax(0, 1fr);
   }
   .order-detail-summary {
-    grid-row: 1;
+    grid-row: auto;
   }
   .order-detail-summary .card {
     padding: 16px;

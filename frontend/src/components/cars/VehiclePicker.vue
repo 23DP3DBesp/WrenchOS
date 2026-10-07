@@ -1,7 +1,7 @@
 <script setup>
-import { onUnmounted, ref } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 import { vehiclesApi } from '../../services/vehicles'
-defineProps({ modelValue: { type: Object, default: null } })
+defineProps({ compact: Boolean, modelValue: { type: Object, default: null } })
 const emit = defineEmits(['update:modelValue'])
 const search = ref('')
 const results = ref(null)
@@ -29,7 +29,18 @@ function select(vehicle) {
   emit('update:modelValue', vehicle)
   results.value = null
 }
-onUnmounted(() => controller?.abort())
+let searchTimer
+watch(search, (value) => {
+  clearTimeout(searchTimer)
+  controller?.abort()
+  results.value = null
+  loading.value = false
+  if (value.trim().length >= 2) searchTimer = setTimeout(() => find(), 250)
+})
+onUnmounted(() => {
+  clearTimeout(searchTimer)
+  controller?.abort()
+})
 </script>
 <template>
   <div class="owner-picker">
@@ -42,7 +53,7 @@ onUnmounted(() => controller?.abort())
         {{ $t('Use manual details') }}
       </button>
     </div>
-    <p v-else class="card-footnote">
+    <p v-else-if="!compact" class="card-footnote">
       {{
         $t(
           'Select a saved car to use its vehicle and owner details, or enter the order details manually below.',

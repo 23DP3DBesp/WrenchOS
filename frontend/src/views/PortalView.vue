@@ -32,6 +32,9 @@ onMounted(load)
       <div>
         <h1>{{ $t('My vehicles') }}</h1>
         <p>{{ $t('Follow the current status of your repairs.') }}</p>
+        <button class="button secondary" :disabled="loading" @click="load">
+          {{ $t('Refresh') }}
+        </button>
       </div>
     </header>
     <p v-if="loading" role="status">{{ $t('Loading…') }}</p>

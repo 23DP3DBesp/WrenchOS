@@ -1,8 +1,9 @@
 <script setup>
-import { onUnmounted, ref } from 'vue'
+import { onUnmounted, ref, useId } from 'vue'
 import { clientsApi } from '../../services/clients'
 defineProps({ modelValue: { type: Object, default: null } })
 const emit = defineEmits(['update:modelValue'])
+const uid = useId()
 const search = ref('')
 const results = ref(null)
 const loading = ref(false)
@@ -45,10 +46,10 @@ onUnmounted(() => controller?.abort())
       </button>
     </div>
     <p v-else class="card-footnote">{{ $t('No owner linked. You can add one now or later.') }}</p>
-    <label for="owner-search"> {{ $t('Find an existing client') }} </label>
+    <label :for="`${uid}-owner-search`"> {{ $t('Find an existing client') }} </label>
     <div class="owner-search">
       <input
-        id="owner-search"
+        :id="`${uid}-owner-search`"
         v-model="search"
         maxlength="255"
         :placeholder="$t('Name, phone or email')"

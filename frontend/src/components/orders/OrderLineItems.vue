@@ -1,5 +1,8 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch, useId } from 'vue'
+import api from '../../services/api'
+import { useDraft } from '../../services/useDraft'
+import DraftNotice from '../common/DraftNotice.vue'
 import { labourApi } from '../../services/labour'
 import { t } from '../../services/preferences'
 import { partsApi } from '../../services/parts'
@@ -71,6 +74,72 @@ const blank = () => ({
   note: '',
 })
 const draft = ref(blank())
+const editorDraft = ref({ editingId: null, fields: blank() })
+const localDraft = useDraft(
+  `line:${props.orderId}:${props.kind}`,
+  editorDraft,
+  () => showForm.value,
+)
+if (localDraft.restored.value) {
+  editingId.value = editorDraft.value.editingId
+  draft.value = { ...blank(), ...editorDraft.value.fields }
+  showForm.value = true
+}
+watch(
+  [draft, editingId],
+  () => {
+    if (showForm.value)
+      editorDraft.value = { editingId: editingId.value, fields: { ...draft.value } }
+  },
+  { deep: true, flush: 'sync' },
+)
+const suggestions = ref([])
+let suggestTimer, suggestRequest
+watch(
+  () => draft.value.name,
+  (name) => {
+    clearTimeout(suggestTimer)
+    suggestRequest?.abort()
+    suggestions.value = []
+    if (!showForm.value || name.length < 2) return
+    suggestTimer = setTimeout(async () => {
+      const request = new AbortController()
+      suggestRequest = request
+      try {
+        const { data } = await api.get('/item-suggestions', {
+          params: { q: name, kind: isLabour ? 'labour' : 'parts' },
+          signal: request.signal,
+        })
+        if (!request.signal.aborted) suggestions.value = data
+      } catch {
+        /* Suggestions are optional; manual entry remains available. */
+      }
+    }, 250)
+  },
+)
+onUnmounted(() => {
+  clearTimeout(suggestTimer)
+  suggestRequest?.abort()
+})
+const templates = ref([]),
+  templateId = ref(''),
+  templatesError = ref(false)
+async function loadTemplates() {
+  if (!isLabour) return
+  try {
+    templates.value = (await api.get('/labour-templates')).data
+  } catch {
+    templatesError.value = true
+  }
+}
+function applyTemplate() {
+  const template = templates.value.find((item) => String(item.id) === templateId.value)
+  if (!template) return
+  draft.value.name = t(template.name)
+  draft.value.customer_price = template.customer_price ?? ''
+  draft.value.note = template.note || ''
+}
+defineExpose({ open })
 let mounted = true
 let controller
 watch(
@@ -95,6 +164,9 @@ async function load() {
 }
 async function open(part = null) {
   if (busy.value) return
+  if (!part && localDraft.saved.value)
+    part = { id: editorDraft.value.editingId, ...editorDraft.value.fields }
+  templateId.value = ''
   editingId.value = part?.id ?? null
   draft.value = part
     ? {
@@ -144,6 +216,8 @@ async function save() {
       ? parts.value.map((item) => (item.id === id ? part : item))
       : [part, ...parts.value]
     showForm.value = false
+    localDraft.clear()
+    editorDraft.value = { editingId: null, fields: blank() }
     notice.value = id ? 'Part updated.' : 'Part added.'
     emit('changed')
   } catch (failure) {
@@ -199,7 +273,10 @@ async function remove(part) {
     }
   }
 }
-onMounted(load)
+onMounted(() => {
+  load()
+  loadTemplates()
+})
 onUnmounted(() => {
   mounted = false
   controller?.abort()
@@ -229,7 +306,7 @@ onUnmounted(() => {
         :aria-controls="fieldId('part-editor')"
         @click="open()"
       >
-        <AppIcon name="plus" />{{ ui('Add part') }}
+        <AppIcon name="plus" />{{ localDraft.saved.value ? $t('Resume draft') : ui('Add part') }}
       </button>
     </header>
     <Transition name="reveal">
@@ -242,18 +319,40 @@ onUnmounted(() => {
         @keydown.esc.stop.prevent="close"
       >
         <h3>{{ ui(editingId ? 'Edit part' : 'Add part') }}</h3>
+        <DraftNotice
+          :restored="localDraft.restored.value"
+          :saved="localDraft.saved.value"
+          :unavailable="localDraft.unavailable.value"
+        />
         <fieldset :disabled="busy" class="part-fields">
           <legend class="sr-only">{{ ui('Part information') }}</legend>
+          <div v-if="isLabour" class="client-field part-wide">
+            <label :for="fieldId('template')">{{ $t('Work template · optional') }}</label
+            ><select :id="fieldId('template')" v-model="templateId" @change="applyTemplate">
+              <option value="">{{ $t('Enter manually') }}</option>
+              <option v-for="template in templates" :key="template.id" :value="String(template.id)">
+                {{ $t(template.name)
+                }}{{
+                  template.customer_price != null ? ' · ' + money(template.customer_price) : ''
+                }}
+              </option></select
+            ><small v-if="templatesError">{{
+              $t('Templates are unavailable. You can enter the work manually.')
+            }}</small>
+          </div>
           <div class="client-field part-wide">
             <label :for="fieldId('part-name')">{{ ui('Part name') }} *</label
             ><input
               :id="fieldId('part-name')"
               v-model.trim="draft.name"
+              :list="fieldId('suggestions')"
               maxlength="255"
               required
               :aria-invalid="!!fields.name"
               :aria-describedby="fields.name ? fieldId('part-name-error') : undefined"
-            /><span v-if="fields.name" :id="fieldId('part-name-error')" class="field-error">{{
+            /><datalist :id="fieldId('suggestions')">
+              <option v-for="name in suggestions" :key="name" :value="name" /></datalist
+            ><span v-if="fields.name" :id="fieldId('part-name-error')" class="field-error">{{
               $error(fields.name[0])
             }}</span>
           </div>

@@ -1,4 +1,5 @@
 <script setup>
+import { useUnsavedForm } from '../../services/useUnsavedForm'
 import { nextTick, onMounted, ref } from 'vue'
 import { vehiclesApi } from '../../services/vehicles'
 import OwnerPicker from './OwnerPicker.vue'
@@ -18,6 +19,9 @@ const fields = [
 ]
 const form = ref(Object.fromEntries(fields.map(({ name }) => [name, props.vehicle?.[name] ?? ''])))
 const owner = ref(props.vehicle?.client ?? props.initialOwner)
+const unsaved = useUnsavedForm(() => {
+  return { form: form.value, owner: owner.value?.id }
+})
 const busy = ref(false)
 const errors = ref({})
 const message = ref('')
@@ -39,6 +43,7 @@ async function save() {
     const result = props.vehicle
       ? await vehiclesApi.update(props.vehicle.id, payload)
       : await vehiclesApi.create(payload)
+    unsaved.markSaved()
     emit('saved', result)
   } catch (error) {
     if (error.response?.status === 422) {

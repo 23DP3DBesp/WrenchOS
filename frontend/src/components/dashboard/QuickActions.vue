@@ -23,12 +23,12 @@ import AppIcon from '../common/AppIcon.vue'
         ><strong> {{ $t('Add Car') }} </strong><small> {{ $t('Register a vehicle') }} </small></span
       >
     </RouterLink>
-    <button type="button" class="quick-action" disabled>
+    <RouterLink to="/documents" class="quick-action">
       <span class="quick-icon tone-blue"><AppIcon name="document" /></span
       ><span
         ><strong> {{ $t('Create Document') }} </strong
-        ><small> {{ $t('Documents · coming soon') }} </small></span
+        ><small> {{ $t('Print a work order') }} </small></span
       >
-    </button>
+    </RouterLink>
   </div>
 </template>

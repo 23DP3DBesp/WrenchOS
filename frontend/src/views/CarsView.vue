@@ -1,13 +1,29 @@
 <script setup>
+import { useListMemory } from '../services/useListMemory'
+import HoverHint from '../components/common/HoverHint.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { vehiclesApi } from '../services/vehicles'
 import AppIcon from '../components/common/AppIcon.vue'
 const route = useRoute()
 const router = useRouter()
+const memory = useListMemory('cars', () => ({ q: query.value, page: page.value }))
 const search = ref('')
-const page = computed(() => Math.max(1, Number.parseInt(route.query.page, 10) || 1))
-const query = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
+const page = computed(() =>
+  Math.max(
+    1,
+    Number.parseInt(route.query.page, 10) ||
+      (!Object.keys(route.query).length ? memory.previous.page : 1) ||
+      1,
+  ),
+)
+const query = computed(() =>
+  typeof route.query.q === 'string'
+    ? route.query.q
+    : !Object.keys(route.query).length
+      ? memory.previous.q || ''
+      : '',
+)
 const data = ref(null)
 const loading = ref(false)
 const error = ref('')
@@ -20,7 +36,9 @@ async function load() {
   loading.value = true
   try {
     const result = await vehiclesApi.list({ q: query.value, page: page.value }, request.signal)
-    if (!request.signal.aborted) data.value = result
+    if (!request.signal.aborted) {
+      data.value = result
+    }
   } catch (failure) {
     if (!request.signal.aborted)
       error.value =
@@ -28,7 +46,10 @@ async function load() {
           ? 'The search is too long. Use up to 255 characters.'
           : 'Could not load cars. Please try again.'
   } finally {
-    if (!request.signal.aborted) loading.value = false
+    if (!request.signal.aborted) {
+      loading.value = false
+      if (!error.value) await memory.restoreScroll()
+    }
   }
 }
 watch(
@@ -43,7 +64,7 @@ onUnmounted(() => controller?.abort())
 function findCars() {
   const q = search.value.trim()
   if (q === query.value && page.value === 1) load()
-  else router.push({ name: 'cars', query: q ? { q } : {} })
+  else router.push({ name: 'cars', query: { q, page: 1 } })
 }
 function goToPage(value) {
   router.push({
@@ -54,15 +75,17 @@ function goToPage(value) {
 function clearSearch() {
   search.value = ''
   if (!query.value && page.value === 1) load()
-  else router.push({ name: 'cars' })
+  else router.push({ name: 'cars', query: { q: '', page: 1 } })
 }
 </script>
 <template>
   <section>
     <header class="resource-header">
       <div>
-        <h1>{{ $t('Cars') }}</h1>
-        <p>{{ $t('Manage vehicles and their owners.') }}</p>
+        <div class="heading-with-hint">
+          <h1>{{ $t('Cars') }}</h1>
+          <HoverHint :text="$t('Manage vehicles and their owners.')" />
+        </div>
       </div>
       <RouterLink :to="{ name: 'car-new' }" class="button primary"
         ><AppIcon name="plus" /> {{ $t('Add car') }}

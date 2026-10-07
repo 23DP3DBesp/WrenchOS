@@ -43,7 +43,9 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
     </dialog>
     <div class="app-workspace">
       <AppTopbar @search="searchOpen = true" @menu="drawer.showModal()" />
-      <main id="main-content" class="content" tabindex="-1"><RouterView /></main>
+      <main id="main-content" class="content" tabindex="-1">
+        <RouterView :key="$route.name === 'order-new' ? $route.fullPath : $route.name" />
+      </main>
     </div>
     <GlobalSearch :open="searchOpen" @close="searchOpen = false" />
   </div>

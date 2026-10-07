@@ -1,4 +1,6 @@
 <script setup>
+import { useListMemory } from '../services/useListMemory'
+import HoverHint from '../components/common/HoverHint.vue'
 import { localeTag } from '../services/preferences'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -6,9 +8,23 @@ import { clientsApi } from '../services/clients'
 import AppIcon from '../components/common/AppIcon.vue'
 const route = useRoute()
 const router = useRouter()
+const memory = useListMemory('clients', () => ({ q: query.value, page: page.value }))
 const search = ref('')
-const page = computed(() => Math.max(1, Number.parseInt(route.query.page, 10) || 1))
-const query = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
+const page = computed(() =>
+  Math.max(
+    1,
+    Number.parseInt(route.query.page, 10) ||
+      (!Object.keys(route.query).length ? memory.previous.page : 1) ||
+      1,
+  ),
+)
+const query = computed(() =>
+  typeof route.query.q === 'string'
+    ? route.query.q
+    : !Object.keys(route.query).length
+      ? memory.previous.q || ''
+      : '',
+)
 const data = ref(null)
 const loading = ref(false)
 const error = ref('')
@@ -21,7 +37,9 @@ async function load() {
   loading.value = true
   try {
     const result = await clientsApi.list({ q: query.value, page: page.value }, request.signal)
-    if (!request.signal.aborted) data.value = result
+    if (!request.signal.aborted) {
+      data.value = result
+    }
   } catch (failure) {
     if (!request.signal.aborted)
       error.value =
@@ -29,7 +47,10 @@ async function load() {
           ? 'The search is too long. Use up to 255 characters.'
           : 'Could not load clients. Please try again.'
   } finally {
-    if (!request.signal.aborted) loading.value = false
+    if (!request.signal.aborted) {
+      loading.value = false
+      if (!error.value) await memory.restoreScroll()
+    }
   }
 }
 watch(
@@ -44,7 +65,7 @@ onUnmounted(() => controller?.abort())
 function findClients() {
   const q = search.value.trim()
   if (q === query.value && page.value === 1) load()
-  else router.push({ name: 'clients', query: q ? { q } : {} })
+  else router.push({ name: 'clients', query: { q, page: 1 } })
 }
 function goToPage(value) {
   router.push({
@@ -55,7 +76,7 @@ function goToPage(value) {
 function clearSearch() {
   search.value = ''
   if (!query.value && page.value === 1) load()
-  else router.push({ name: 'clients' })
+  else router.push({ name: 'clients', query: { q: '', page: 1 } })
 }
 const added = (value) =>
   new Date(value).toLocaleDateString(localeTag(), {
@@ -68,8 +89,10 @@ const added = (value) =>
   <section>
     <header class="resource-header">
       <div>
-        <h1>{{ $t('Clients') }}</h1>
-        <p>{{ $t("Your workshop's people and contact details.") }}</p>
+        <div class="heading-with-hint">
+          <h1>{{ $t('Clients') }}</h1>
+          <HoverHint :text="$t('Your workshop\'s people and contact details.')" />
+        </div>
       </div>
       <RouterLink :to="{ name: 'client-new' }" class="button primary"
         ><AppIcon name="plus" /> {{ $t('Add client') }}

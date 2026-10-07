@@ -27,3 +27,7 @@ import './assets/motion.css'
 import './assets/accounts.css'
 
 import './assets/precision.css'
+
+import './assets/modules.css'
+
+import './assets/workspace.css'

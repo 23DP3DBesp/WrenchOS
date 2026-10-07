@@ -1,5 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue'
+import { useDraft } from '../../services/useDraft'
+import DraftNotice from '../common/DraftNotice.vue'
 import { notesApi } from '../../services/notes'
 import { currentUser } from '../../services/auth'
 import { localeTag } from '../../services/preferences'
@@ -16,6 +18,8 @@ const loading = ref(false),
   confirming = ref(null)
 const error = ref(''),
   notice = ref('')
+const localDraft = useDraft(`note:${props.orderId}`, body)
+defineExpose({ focus: () => document.getElementById(`${uid}-body`)?.focus() })
 const mutating = computed(() => saving.value || removing.value !== null)
 let controller,
   mounted = true
@@ -59,6 +63,7 @@ async function save() {
     await notesApi.create(props.orderId, body.value.trim())
     if (!mounted) return
     body.value = ''
+    localDraft.clear()
     notice.value = 'Note added.'
     await load()
   } catch {
@@ -102,6 +107,11 @@ onUnmounted(() => {
         <p class="notes-caption">{{ $t('Only workshop staff can see these notes.') }}</p>
       </div>
     </header>
+    <DraftNotice
+      :restored="localDraft.restored.value"
+      :saved="localDraft.saved.value"
+      :unavailable="localDraft.unavailable.value"
+    />
     <form class="note-form" :aria-busy="saving" @submit.prevent="save">
       <label :for="`${uid}-body`">{{ $t('New note') }}</label>
       <textarea

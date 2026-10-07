@@ -16,11 +16,12 @@ export const ordersApi = {
   async get(id, signal) {
     return (await api.get(`/orders/${id}`, { signal })).data
   },
-  async status(id, status) {
-    return (await api.patch(`/orders/${id}/status`, { status })).data
+  async status(id, status, expectedStatus) {
+    return (await api.patch(`/orders/${id}/status`, { status, expected_status: expectedStatus }))
+      .data
   },
-  async list() {
-    return (await api.get('/orders')).data
+  async list(params, signal) {
+    return (await api.get('/orders', { params, signal })).data
   },
   async create(order) {
     return (await api.post('/orders', order)).data

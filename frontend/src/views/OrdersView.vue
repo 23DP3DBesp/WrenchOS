@@ -1,30 +1,28 @@
 <script setup>
+import { useUnsavedForm } from '../services/useUnsavedForm'
+import { useListMemory } from '../services/useListMemory'
 import { t } from '../services/preferences'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ordersApi, orderStatuses as statuses } from '../services/orders'
+import ResourcePager from '../components/common/ResourcePager.vue'
 import OrderRow from '../components/OrderRow.vue'
 import VehiclePicker from '../components/cars/VehiclePicker.vue'
-import { vehiclesApi } from '../services/vehicles'
 
 const orders = ref([])
 function resetFilters() {
   query.value = ''
   statusFilter.value = ''
 }
-const query = ref('')
-const statusFilter = ref('')
-const filteredOrders = computed(() =>
-  orders.value.filter(
-    (order) =>
-      (!statusFilter.value || order.status === statusFilter.value) &&
-      [order.id, order.car, order.plate, order.customer].some((value) =>
-        String(value ?? '')
-          .toLocaleLowerCase()
-          .includes(query.value.trim().replace(/^#/, '').toLocaleLowerCase()),
-      ),
-  ),
-)
+const memory = useListMemory('orders', () => ({
+  q: query.value,
+  status: statusFilter.value,
+  page: pagination.value?.current_page || 1,
+}))
+const query = ref(memory.previous.q || '')
+const statusFilter = ref(memory.previous.status || '')
+const pagination = ref(null)
+const filteredOrders = computed(() => orders.value)
 const showForm = ref(false)
 const editingOrderId = ref(null)
 const errorMessage = ref('')
@@ -46,23 +44,19 @@ const router = useRouter()
 async function applyRouteAction() {
   if (isBusy.value) return
   if (route.query.new === '1') {
-    openCreateForm()
-    if (route.query.vehicle) {
-      isSelecting.value = true
-      try {
-        selectVehicle(await vehiclesApi.get(route.query.vehicle))
-      } catch {
-        errorMessage.value = 'Could not load the selected car. Search for it again before saving.'
-      } finally {
-        isSelecting.value = false
-      }
-    }
-    if (route.name !== 'orders') return
-    router.replace({ name: 'orders' })
+    await router.replace({
+      name: 'order-new',
+      query: route.query.vehicle ? { vehicle: route.query.vehicle } : {},
+    })
   } else if (route.query.edit && !loadError.value) {
-    const order = orders.value.find((order) => String(order.id) === String(route.query.edit))
-    if (order) editOrder(order)
-    else errorMessage.value = 'This order could not be found. Refresh to check the latest orders.'
+    try {
+      const order =
+        orders.value.find((order) => String(order.id) === String(route.query.edit)) ||
+        (await ordersApi.get(route.query.edit))
+      editOrder(order)
+    } catch {
+      errorMessage.value = 'This order could not be found. Refresh to check the latest orders.'
+    }
     router.replace({ name: 'orders' })
   }
 }
@@ -82,6 +76,7 @@ function emptyOrder() {
   }
 }
 const newOrder = ref(emptyOrder())
+const unsaved = useUnsavedForm(() => (showForm.value ? newOrder.value : null))
 
 function selectVehicle(vehicle) {
   selectedVehicle.value = vehicle
@@ -106,19 +101,46 @@ function clearFormErrors() {
   fieldErrors.value = {}
 }
 
-async function loadOrders() {
-  if (isLoading.value || isBusy.value) return
+let listController, filterTimer
+async function loadOrders(page = 1) {
+  if (typeof page !== 'number') page = 1
+  if (isSaving.value || isSelecting.value || deletingOrderId.value !== null) return
+  listController?.abort()
+  const request = new AbortController()
+  listController = request
   loadError.value = ''
   isLoading.value = true
   try {
-    orders.value = await ordersApi.list()
+    const result = await ordersApi.list(
+      { paginated: 1, q: query.value, status: statusFilter.value || undefined, page },
+      request.signal,
+    )
+    if (!request.signal.aborted) {
+      orders.value = result.data
+      pagination.value = result
+    }
   } catch {
-    loadError.value = 'Failed to load orders. Check your connection and try again.'
+    if (!request.signal.aborted) {
+      orders.value = []
+      pagination.value = null
+      loadError.value = 'Failed to load orders. Check your connection and try again.'
+    }
   } finally {
-    isLoading.value = false
-    applyRouteAction()
+    if (!request.signal.aborted) {
+      isLoading.value = false
+      if (!loadError.value) await memory.restoreScroll()
+      applyRouteAction()
+    }
   }
 }
+watch([query, statusFilter], () => {
+  clearTimeout(filterTimer)
+  filterTimer = setTimeout(() => loadOrders(), 250)
+})
+onUnmounted(() => {
+  clearTimeout(filterTimer)
+  listController?.abort()
+})
 
 async function focusForm() {
   await nextTick()
@@ -126,13 +148,7 @@ async function focusForm() {
 }
 
 function openCreateForm() {
-  if (isBusy.value) return
-  editingOrderId.value = null
-  clearFormErrors()
-  newOrder.value = emptyOrder()
-  selectedVehicle.value = null
-  showForm.value = true
-  focusForm()
+  if (!isBusy.value) router.push({ name: 'order-new' })
 }
 
 function editOrder(order) {
@@ -155,6 +171,7 @@ function editOrder(order) {
     ? { id: order.vehicle_id, make: order.car, model: '', plate: order.plate }
     : null
   showForm.value = true
+  unsaved.markSaved()
   focusForm()
 }
 
@@ -164,11 +181,16 @@ function resetForm() {
   editingOrderId.value = null
   clearFormErrors()
   newOrder.value = emptyOrder()
+  unsaved.markSaved()
   nextTick(() => newOrderButton.value?.focus())
 }
 
 function closeForm() {
-  if (!isBusy.value) resetForm()
+  if (
+    !isBusy.value &&
+    (!unsaved.dirty() || window.confirm(t('Leave without saving your changes?')))
+  )
+    resetForm()
 }
 
 async function handleSubmit() {
@@ -176,6 +198,7 @@ async function handleSubmit() {
   clearFormErrors()
   isSaving.value = true
   const id = editingOrderId.value
+  let succeeded = false
   const { car, plate, customer, description, price, status, vehicle_id, mileage } = newOrder.value
   const payload = {
     car,
@@ -194,6 +217,7 @@ async function handleSubmit() {
     } else {
       orders.value.unshift(await ordersApi.create(payload))
     }
+    succeeded = true
     resetForm()
   } catch (error) {
     if (error.response?.status === 422) {
@@ -207,6 +231,7 @@ async function handleSubmit() {
     }
   } finally {
     isSaving.value = false
+    if (succeeded) await loadOrders(pagination.value?.current_page || 1)
     await nextTick()
     formElement.value?.querySelector('[aria-invalid="true"]')?.focus()
     if (!showForm.value) newOrderButton.value?.focus()
@@ -226,10 +251,13 @@ async function deleteOrder(id) {
     errorMessage.value = 'Failed to delete order. Reload the list to check its current state.'
   } finally {
     deletingOrderId.value = null
+    await loadOrders(
+      Math.max(1, (pagination.value?.current_page || 1) - (orders.value.length === 0 ? 1 : 0)),
+    )
   }
 }
 
-onMounted(loadOrders)
+onMounted(() => loadOrders(memory.previous.page || 1))
 </script>
 
 <template>
@@ -477,13 +505,16 @@ onMounted(loadOrders)
         <option v-for="status in statuses" :key="status" :value="status">{{ $t(status) }}</option>
       </select>
       <span class="filter-count" role="status"
-        >{{ filteredOrders.length }} / {{ orders.length }}</span
+        >{{ pagination?.total ?? 0 }} {{ $t('Orders') }}</span
       >
       <button v-if="query || statusFilter" class="button secondary" @click="resetFilters">
         {{ $t('Reset filters') }}
       </button>
     </div>
-    <div v-if="!isLoading && orders.length && !filteredOrders.length" class="card empty-block">
+    <div
+      v-if="!isLoading && (query || statusFilter) && !filteredOrders.length"
+      class="card empty-block"
+    >
       {{ $t('No orders match the filters') }}
     </div>
     <div class="orders-table-wrapper" :aria-busy="isLoading">
@@ -520,6 +551,7 @@ onMounted(loadOrders)
         </template>
       </div>
     </div>
+    <ResourcePager :data="pagination" :busy="isBusy" @change="loadOrders" />
   </section>
 </template>
 
@@ -570,7 +602,7 @@ button:focus-visible {
 .page-header h1 {
   margin: 0;
 
-  font-size: 32px;
+  font-size: var(--heading-page);
   font-weight: 590;
   line-height: 1.2;
 }
@@ -646,7 +678,7 @@ button:focus-visible {
 .form-header h2 {
   margin: 0;
 
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 590;
 }
 

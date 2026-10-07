@@ -4,6 +4,7 @@ import AppIcon from '../components/common/AppIcon.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { login, register, homeFor, sessionError } from '../services/auth'
 import { locale, theme } from '../services/preferences'
+import { authError } from '../services/authError'
 const router = useRouter()
 const route = useRoute()
 const registering = computed(() => route.name === 'register')
@@ -27,6 +28,11 @@ async function submit() {
   busy.value = true
   error.value = ''
   fields.value = {}
+  if (registering.value && password.value !== confirmation.value) {
+    fields.value = { password_confirmation: ['The password field confirmation does not match.'] }
+    busy.value = false
+    return
+  }
   try {
     const user = registering.value
       ? await register({
@@ -41,19 +47,7 @@ async function submit() {
     await router.replace(homeFor(user))
   } catch (failure) {
     fields.value = registering.value ? failure.response?.data?.errors || {} : {}
-    if (registering.value) {
-      error.value =
-        failure.response?.status === 429
-          ? 'Too many attempts. Try again in a minute.'
-          : 'Could not register. Check the fields and try again.'
-      return
-    }
-    error.value =
-      failure.response?.status === 422
-        ? 'The email or password is incorrect.'
-        : failure.response?.status === 429
-          ? 'Too many login attempts. Try again in a minute.'
-          : 'Could not sign in. Please try again.'
+    error.value = authError(failure, registering.value)
   } finally {
     busy.value = false
   }
@@ -116,6 +110,7 @@ async function submit() {
             autocomplete="username"
             required
             maxlength="255"
+            :aria-invalid="!!fields.email"
           />
           <label for="login-password">{{ $t('Password') }}</label
           ><input
@@ -124,6 +119,7 @@ async function submit() {
             type="password"
             :autocomplete="registering ? 'new-password' : 'current-password'"
             :minlength="registering ? 12 : undefined"
+            :aria-invalid="!!fields.password"
             required
             maxlength="255"
           />
@@ -135,6 +131,7 @@ async function submit() {
               v-model="confirmation"
               type="password"
               autocomplete="new-password"
+              :aria-invalid="!!fields.password_confirmation"
               required
               maxlength="255"
           /></template>

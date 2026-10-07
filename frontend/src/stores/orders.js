@@ -1,9 +1,12 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { ordersApi } from '../services/orders'
+import api from '../services/api'
 
 export const useOrdersStore = defineStore('orders', () => {
   const orders = ref([])
+  const counts = ref({}),
+    attention = ref([]),
+    carsToday = ref(0)
   const loading = ref(false)
   const error = ref('')
   const loaded = ref(false)
@@ -12,10 +15,13 @@ export const useOrdersStore = defineStore('orders', () => {
     if (pending) return pending
     loading.value = true
     error.value = ''
-    pending = ordersApi
-      .list()
-      .then((data) => {
-        orders.value = data
+    pending = api
+      .get('/dashboard')
+      .then(({ data }) => {
+        orders.value = data.orders
+        counts.value = data.counts
+        attention.value = data.attention
+        carsToday.value = data.cars_today
         loaded.value = true
       })
       .catch(() => {
@@ -27,5 +33,5 @@ export const useOrdersStore = defineStore('orders', () => {
       })
     return pending
   }
-  return { orders, loading, error, loaded, load }
+  return { orders, counts, attention, carsToday, loading, error, loaded, load }
 })

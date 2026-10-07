@@ -1,4 +1,5 @@
 <script setup>
+import { useUnsavedForm } from '../../services/useUnsavedForm'
 import { nextTick, onMounted, ref } from 'vue'
 import { clientsApi } from '../../services/clients'
 const props = defineProps({ client: { type: Object, default: null } })
@@ -8,6 +9,7 @@ const form = ref({
   phone: props.client?.phone ?? '',
   email: props.client?.email ?? '',
 })
+const unsaved = useUnsavedForm(() => form.value)
 const busy = ref(false)
 const errors = ref({})
 const message = ref('')
@@ -39,6 +41,7 @@ async function save() {
     const client = props.client
       ? await clientsApi.update(props.client.id, payload)
       : await clientsApi.create(payload)
+    unsaved.markSaved()
     emit('saved', client)
   } catch (error) {
     if (error.response?.status === 422) {

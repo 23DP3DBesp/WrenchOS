@@ -26,7 +26,7 @@ class SearchController extends Controller
             $vehicles->where(fn (Builder $query) => $this->matchColumns($query, ['make', 'model', 'plate', 'vin'], $pattern));
             $clients->where(function (Builder $query) use ($pattern): void {
                 $this->matchColumns($query, ['name', 'phone', 'email'], $pattern);
-                $query->orWhereHas('vehicles', fn (Builder $vehicles) => $vehicles->whereRaw("LOWER(plate) LIKE ? ESCAPE '!'", [$pattern]));
+                $query->orWhereHas('vehicles', fn (Builder $vehicles) => $vehicles->whereRaw("LOWER(REPLACE(REPLACE(plate, '-', ''), ' ', '')) LIKE ? ESCAPE '!'", [str_replace(['-', ' '], '', $pattern)]));
             });
         }
         $orders->where(function (Builder $query) use ($patterns, $term): void {
@@ -57,7 +57,11 @@ class SearchController extends Controller
     private function matchColumns(Builder $query, array $columns, string $pattern): void
     {
         foreach ($columns as $column) {
-            $query->orWhereRaw("LOWER({$column}) LIKE ? ESCAPE '!'", [$pattern]);
+            if ($column === 'plate') {
+                $query->orWhereRaw("LOWER(REPLACE(REPLACE(plate, '-', ''), ' ', '')) LIKE ? ESCAPE '!'", [str_replace(['-', ' '], '', $pattern)]);
+            } else {
+                $query->orWhereRaw("LOWER({$column}) LIKE ? ESCAPE '!'", [$pattern]);
+            }
         }
     }
 }

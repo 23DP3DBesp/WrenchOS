@@ -5,10 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Validation\ValidationException;
 
 class Order extends Model
 {
+    protected $hidden = ['request_id'];
+
     public const STATUSES = ['Waiting', 'In Progress', 'Waiting for Parts', 'Ready', 'Completed', 'Cancelled'];
 
     public function changeStatus(string $status): void
@@ -34,7 +37,7 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['vehicle_id' => 'integer', 'client_id' => 'integer', 'mileage' => 'integer', 'completed_at' => 'datetime'];
+        return ['created_by' => 'integer', 'vehicle_id' => 'integer', 'client_id' => 'integer', 'mileage' => 'integer', 'completed_at' => 'datetime'];
     }
 
     public function pricingSummary(): array
@@ -67,6 +70,11 @@ class Order extends Model
         }
         $this->price = $total;
         $this->save();
+    }
+
+    public function appointment(): HasOne
+    {
+        return $this->hasOne(Appointment::class);
     }
 
     public function attachments(): HasMany

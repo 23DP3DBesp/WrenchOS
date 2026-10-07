@@ -1,12 +1,13 @@
 <script setup>
+import HoverHint from '../components/common/HoverHint.vue'
 import { localeTag } from '../services/preferences'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useOrdersStore } from '../stores/orders'
-import { eventDate } from '../services/format'
 import AppIcon from '../components/common/AppIcon.vue'
 import StatCard from '../components/dashboard/StatCard.vue'
 import DashboardOrders from '../components/dashboard/DashboardOrders.vue'
 import QuickActions from '../components/dashboard/QuickActions.vue'
+import TodayAppointments from '../components/dashboard/TodayAppointments.vue'
 import RecentActivity from '../components/dashboard/RecentActivity.vue'
 import QuickSearch from '../components/dashboard/QuickSearch.vue'
 import NeedsAttention from '../components/dashboard/NeedsAttention.vue'
@@ -38,35 +39,18 @@ const date = computed(() =>
 const active = computed(() =>
   store.orders.filter((order) => !['Completed', 'Cancelled'].includes(order.status)),
 )
-const attention = computed(() =>
-  active.value.filter((order) => order.status === 'Waiting for Parts'),
-)
-const activity = computed(() =>
-  store.orders
-    .filter((order) => eventDate(order.created_at))
-    .slice()
-    .sort((a, b) => eventDate(b.created_at) - eventDate(a.created_at))
-    .slice(0, 4),
-)
-const carsToday = computed(
-  () =>
-    new Set(
-      store.orders
-        .filter((order) => eventDate(order.created_at)?.toDateString() === now.value.toDateString())
-        .map((order) => order.plate.trim().toUpperCase()),
-    ).size,
-)
+const attention = computed(() => store.attention)
 const stats = computed(() => [
-  { label: 'Cars today', value: carsToday.value, icon: 'car', tone: 'blue', detail: 'New orders' },
+  { label: 'Cars today', value: store.carsToday, icon: 'car', tone: 'blue', detail: 'New orders' },
   {
     label: 'In progress',
-    value: active.value.filter((order) => order.status === 'In Progress').length,
+    value: store.counts['In Progress'] || 0,
     icon: 'wrench',
     tone: 'blue',
   },
   {
     label: 'Ready',
-    value: active.value.filter((order) => order.status === 'Ready').length,
+    value: store.counts.Ready || 0,
     icon: 'check',
     tone: 'green',
   },
@@ -76,8 +60,10 @@ const stats = computed(() => [
   <section>
     <header class="dashboard-header">
       <div>
-        <h1>{{ $t(greeting) }}</h1>
-        <p>{{ $t("Here's what's happening at your workshop today.") }}</p>
+        <div class="heading-with-hint">
+          <h1>{{ $t(greeting) }}</h1>
+          <HoverHint :text="$t('Here\'s what\'s happening at your workshop today.')" />
+        </div>
       </div>
       <time :datetime="now.toISOString()">{{ date }}</time>
     </header>
@@ -113,24 +99,16 @@ const stats = computed(() => [
         <template v-else-if="store.loaded"><DashboardOrders :orders="active" /></template>
         <QuickActions />
         <div v-if="store.loaded && !store.error && !store.loading" class="dashboard-bottom">
-          <RecentActivity :orders="activity" /><QuickSearch :orders="store.orders" />
+          <RecentActivity /><QuickSearch :orders="store.orders" />
         </div>
       </div>
       <aside class="dashboard-secondary" :aria-label="$t('Workshop overview')">
-        <section class="card appointments-card">
-          <header class="card-heading">
-            <h2>{{ $t("Today's appointments") }}</h2>
-            <span class="soon-label"> {{ $t('Coming soon') }} </span>
-          </header>
-          <div class="empty-block compact-empty">
-            <span class="empty-icon"><AppIcon name="calendar" /></span
-            ><strong> {{ $t('A clear start to every visit') }} </strong
-            ><span>
-              {{ $t('Vehicle arrival bookings will appear here when the calendar is connected.') }}
-            </span>
-          </div>
-        </section>
-        <NeedsAttention v-if="store.loaded && !store.error && !store.loading" :orders="attention" />
+        <TodayAppointments />
+        <NeedsAttention
+          v-if="store.loaded && !store.error && !store.loading"
+          :orders="attention"
+          :total="Number(store.counts['Waiting for Parts'] || 0)"
+        />
         <section class="workshop-note">
           <span class="eyebrow"> {{ $t('WRENCHOS · YOUR WORKSHOP') }} </span><AppIcon name="car" />
           <h2>

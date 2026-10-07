@@ -30,7 +30,7 @@ class VehicleController extends Controller
             $query->where(function (Builder $query) use ($pattern): void {
                 $query->whereRaw("LOWER(make) LIKE ? ESCAPE '!'", [$pattern])
                     ->orWhereRaw("LOWER(model) LIKE ? ESCAPE '!'", [$pattern])
-                    ->orWhereRaw("LOWER(plate) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(REPLACE(REPLACE(plate, '-', ''), ' ', '')) LIKE ? ESCAPE '!'", [str_replace(['-', ' '], '', $pattern)])
                     ->orWhereRaw("LOWER(vin) LIKE ? ESCAPE '!'", [$pattern]);
             });
         }

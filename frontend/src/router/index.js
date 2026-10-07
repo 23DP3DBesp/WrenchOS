@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { currentUser, ensureSession, homeFor } from '../services/auth'
+import QuickOrderView from '../views/QuickOrderView.vue'
+import WorkbenchView from '../views/WorkbenchView.vue'
 import LoginView from '../views/LoginView.vue'
 import PortalView from '../views/PortalView.vue'
 import UsersView from '../views/UsersView.vue'
@@ -10,6 +12,12 @@ import OrdersView from '../views/OrdersView.vue'
 import ClientsView from '../views/ClientsView.vue'
 import ClientEditorView from '../views/ClientEditorView.vue'
 import ClientDetailView from '../views/ClientDetailView.vue'
+import CalendarView from '../views/CalendarView.vue'
+import DocumentsView from '../views/DocumentsView.vue'
+import DocumentView from '../views/DocumentView.vue'
+import ReportsView from '../views/ReportsView.vue'
+import SettingsView from '../views/SettingsView.vue'
+import NotFoundView from '../views/NotFoundView.vue'
 import CarsView from '../views/CarsView.vue'
 import CarEditorView from '../views/CarEditorView.vue'
 import CarDetailView from '../views/CarDetailView.vue'
@@ -25,6 +33,13 @@ const router = createRouter({
       component: AppLayout,
       meta: { roles: ['Admin', 'Mechanic'] },
       children: [
+        { path: 'work', name: 'workbench', component: WorkbenchView },
+        { path: 'orders/new', name: 'order-new', component: QuickOrderView },
+        { path: 'calendar', name: 'calendar', component: CalendarView },
+        { path: 'documents', name: 'documents', component: DocumentsView },
+        { path: 'documents/:id', name: 'document', component: DocumentView },
+        { path: 'reports', name: 'reports', component: ReportsView, meta: { roles: ['Admin'] } },
+        { path: 'settings', name: 'settings', component: SettingsView },
         {
           path: '',
           name: 'dashboard',
@@ -47,11 +62,14 @@ const router = createRouter({
         { path: 'cars/:id/edit', name: 'car-edit', component: CarEditorView },
       ],
     },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
   ],
 })
 
 router.beforeEach(async (to) => {
   const user = await ensureSession()
+  if (to.name === 'dashboard' && user?.role === 'Mechanic') return '/work'
+  if (to.name === 'not-found') return true
   if (['login', 'register'].includes(to.name)) return user ? homeFor(user) : true
   if (!user) return { name: 'login' }
   if (to.meta.roles && !to.meta.roles.includes(user.role)) return homeFor(user)

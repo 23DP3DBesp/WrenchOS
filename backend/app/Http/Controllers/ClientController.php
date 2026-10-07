@@ -25,7 +25,7 @@ class ClientController extends Controller
                 $query->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern])
                     ->orWhereRaw("LOWER(phone) LIKE ? ESCAPE '!'", [$pattern])
                     ->orWhereRaw("LOWER(email) LIKE ? ESCAPE '!'", [$pattern])
-                    ->orWhereHas('vehicles', fn (Builder $vehicles) => $vehicles->whereRaw("LOWER(plate) LIKE ? ESCAPE '!'", [$pattern]));
+                    ->orWhereHas('vehicles', fn (Builder $vehicles) => $vehicles->whereRaw("LOWER(REPLACE(REPLACE(plate, '-', ''), ' ', '')) LIKE ? ESCAPE '!'", [str_replace(['-', ' '], '', $pattern)]));
             });
         }
 

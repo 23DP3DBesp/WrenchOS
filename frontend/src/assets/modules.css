@@ -1,0 +1,579 @@
+.module-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.module-page .resource-header {
+  margin-bottom: 0;
+  flex-wrap: wrap;
+}
+.module-panel {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+.module-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.module-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+form.module-actions {
+  align-items: end;
+}
+.module-label,
+.module-form label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+.module-search {
+  flex: 1;
+  min-width: min(240px, 100%);
+}
+.module-form {
+  display: grid;
+  gap: 16px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.module-page :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.module-page textarea {
+  resize: vertical;
+}
+.module-page :is(p, strong, small, h1, h2, h3) {
+  overflow-wrap: anywhere;
+}
+.module-page [role='alert'] {
+  padding: 12px;
+  border: 1px solid #c77755;
+  border-radius: 6px;
+}
+.muted {
+  color: var(--muted);
+}
+.preserve-lines {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.appointment-row {
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  align-items: start;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.appointment-row > div:first-child {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.appointment-row .button {
+  flex-shrink: 0;
+}
+.report-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.report-stats strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.document-sheet {
+  max-width: 900px;
+  width: 100%;
+  margin-inline: auto;
+  gap: 28px;
+}
+.document-heading {
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+}
+.document-heading > div {
+  min-width: 0;
+}
+.document-sheet section {
+  display: grid;
+  gap: 10px;
+}
+.document-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  table-layout: fixed;
+}
+.document-table th,
+.document-table td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.document-table :is(th, td):last-child {
+  width: 30%;
+  text-align: end;
+}
+.document-total,
+.document-signatures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: space-between;
+}
+.document-total {
+  font-size: 20px;
+}
+.document-signatures {
+  margin-top: 24px;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .report-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .module-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .appointment-row,
+  .document-heading {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .module-page input,
+  .module-page select,
+  .module-page textarea {
+    font-size: 16px;
+  }
+  .report-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    --text: #111;
+    --surface: #fff;
+    --border: #ccc;
+    --muted: #444;
+  }
+  body {
+    background: white !important;
+    color: #111 !important;
+  }
+  .desktop-sidebar,
+  .topbar,
+  .skip-link,
+  .navigation-drawer,
+  .print-hidden,
+  .global-search-trigger {
+    display: none !important;
+  }
+  .app-workspace {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  :root .content {
+    padding: 0;
+    margin: 0;
+    max-width: none;
+  }
+  :root .document-sheet {
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+  .document-sheet tr,
+  .document-signatures,
+  .document-total {
+    break-inside: avoid;
+  }
+  .document-sheet thead {
+    display: table-header-group;
+  }
+  .document-sheet h1 {
+    font-size: 22px;
+  }
+  .document-sheet .module-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .document-heading {
+    flex-direction: row;
+  }
+}
+
+.quick-intake {
+  max-width: 780px;
+  margin-inline: auto;
+}
+.optional-details {
+  margin-top: 16px;
+}
+.quick-intake summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.quick-intake summary::before {
+  content: '+';
+  margin-right: 8px;
+}
+.quick-intake details[open] summary::before {
+  content: '−';
+}
+.intake-summary {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: grid;
+  gap: 8px;
+}
+.work-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.work-tabs [aria-pressed='true'] {
+  background: var(--text);
+  color: var(--surface);
+}
+.work-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.work-card-heading {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  justify-content: space-between;
+}
+.work-card-heading h2 {
+  font-size: 20px;
+}
+.work-card-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+.work-request {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+.repair-toolbar {
+  position: sticky;
+  top: 72px;
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.repair-toolbar > p {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+.repair-status {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  margin-left: auto;
+}
+.repair-status select {
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.order-detail-main > *,
+.order-parts,
+.order-notes,
+.order-attachments {
+  scroll-margin-top: 220px;
+}
+.workbench .button,
+.quick-intake .button,
+.repair-toolbar .button {
+  min-height: 44px;
+}
+@media (max-width: 720px) {
+  .work-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .repair-toolbar {
+    top: 64px;
+  }
+  .repair-toolbar .module-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+  .repair-status {
+    margin-left: 0;
+    width: 100%;
+  }
+  .repair-status select {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .order-parts input,
+  .order-notes textarea {
+    font-size: 16px;
+  }
+}
+@media print {
+  .repair-toolbar {
+    display: none;
+  }
+}
+
+/* Quiet, compact workshop surfaces; the plate and task lead the reading order. */
+.heading-with-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+:root .workbench {
+  gap: 16px;
+}
+.work-searchbar {
+  align-items: end;
+}
+:root .work-cards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+:root .work-card {
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) minmax(180px, 1.2fr) auto;
+  gap: 8px 24px;
+  padding: 18px 20px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  align-items: center;
+}
+:root .work-card:last-child {
+  border-bottom: 0;
+}
+.work-card-heading {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  flex-direction: column;
+  gap: 8px;
+}
+:root .work-card-heading h2 {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: 0.025em;
+}
+.work-card-heading a {
+  text-decoration: none;
+}
+.work-card-heading a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.work-request {
+  grid-column: 2;
+  grid-row: 1;
+  -webkit-line-clamp: 2;
+  margin: 0;
+  line-height: 1.5;
+}
+.work-request:is(:hover, :focus) {
+  -webkit-line-clamp: unset;
+}
+.work-customer {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--muted);
+}
+.work-card > .module-actions {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+:root .work-tabs .button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  min-height: 40px;
+}
+:root .work-tabs [aria-pressed='true'] {
+  color: var(--text);
+  background: var(--elevated);
+  border-color: var(--border);
+}
+:root .repair-page .card {
+  padding: 20px;
+}
+:root .repair-page .card-heading {
+  margin-bottom: 12px;
+}
+:root .repair-page .repair-plate {
+  font-size: 26px;
+  letter-spacing: 0.03em;
+}
+:root .repair-page .order-detail-main {
+  gap: 16px;
+}
+:root .repair-page .order-detail-summary {
+  gap: 16px;
+}
+:root .repair-page .order-total {
+  font-size: 26px;
+}
+.repair-page .order-description p {
+  line-height: 1.6;
+}
+.hover-hint {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.hint-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  cursor: help;
+}
+.hint-content {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 30;
+  width: max-content;
+  max-width: min(280px, 75vw);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 24px #0002;
+  font-size: 13px;
+  line-height: 1.5;
+  visibility: hidden;
+  opacity: 0;
+  overflow-wrap: anywhere;
+}
+.hover-hint:not(.hint-dismissed):is(:hover, :focus-within) .hint-content {
+  visibility: visible;
+  opacity: 1;
+}
+@media (max-width: 1100px) {
+  :root .work-card {
+    grid-template-columns: minmax(160px, 1fr) minmax(150px, 1fr);
+  }
+  .work-card > .module-actions {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    flex-direction: row;
+  }
+}
+@media (max-width: 720px) {
+  :root .work-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 12px;
+  }
+  .work-card-heading {
+    grid-row: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .work-request,
+  .work-customer,
+  .work-card > .module-actions {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .work-request {
+    display: block;
+  }
+  :root .repair-page .card {
+    padding: 16px;
+  }
+}
+@media (hover: none) {
+  .hover-hint {
+    display: flex;
+  }
+  .hint-trigger {
+    display: none;
+  }
+  .hover-hint .hint-content {
+    position: static;
+    visibility: visible;
+    opacity: 1;
+    max-width: 100%;
+    width: auto;
+    padding: 4px 0;
+    border: 0;
+    box-shadow: none;
+    color: var(--muted);
+    background: transparent;
+  }
+  .heading-with-hint {
+    flex-wrap: wrap;
+  }
+}

@@ -20,6 +20,7 @@ const uid = useId(),
   notice = ref(''),
   progress = ref(0),
   confirming = ref(null)
+defineExpose({ choose: () => input.value?.click() })
 const busy = computed(() => saving.value || !!file.value || confirming.value !== null)
 watch(busy, (value) => emit('busy', value))
 const canManage = (item) =>

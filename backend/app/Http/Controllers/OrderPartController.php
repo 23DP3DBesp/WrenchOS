@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\OrderLabour;
 use App\Models\OrderPart;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,6 +12,15 @@ use Illuminate\Support\Facades\DB;
 
 class OrderPartController extends Controller
 {
+    public function suggestions(Request $request): JsonResponse
+    {
+        $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:255'], 'kind' => ['required', 'in:parts,labour']]);
+        $model = $data['kind'] === 'labour' ? OrderLabour::class : OrderPart::class;
+        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($data['q'])).'%';
+
+        return response()->json($model::query()->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern])->select('name')->distinct()->orderBy('name')->limit(10)->pluck('name'));
+    }
+
     public function index(Order $order): JsonResponse
     {
         return response()->json($order->parts()->orderByDesc('id')->get());
