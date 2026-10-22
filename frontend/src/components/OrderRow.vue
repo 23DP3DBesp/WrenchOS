@@ -1,6 +1,7 @@
 <script setup>
 import StatusBadge from './common/StatusBadge.vue'
 import { money } from '../services/format'
+import { currentUser } from '../services/auth'
 defineProps({
   disabled: Boolean,
   deleting: Boolean,
@@ -47,6 +48,7 @@ const emit = defineEmits(['edit', 'delete'])
 
     <div class="actions">
       <button
+        v-if="currentUser?.role === 'Admin'"
         class="action-button"
         type="button"
         :disabled="disabled"
@@ -57,6 +59,7 @@ const emit = defineEmits(['edit', 'delete'])
       </button>
 
       <button
+        v-if="currentUser?.role === 'Admin'"
         class="action-button delete-button"
         type="button"
         :disabled="disabled"

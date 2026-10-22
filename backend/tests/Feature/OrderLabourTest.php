@@ -15,7 +15,7 @@ class OrderLabourTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'Mechanic']));
+        $this->actingAs(User::factory()->create(['role' => 'Admin']));
     }
 
     public function test_work_can_be_created_updated_and_deleted_without_altering_manual_total(): void

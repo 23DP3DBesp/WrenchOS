@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\OrderPart;
 use App\Models\Vehicle;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +15,15 @@ use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
+    private const MECHANIC_STATUS_TRANSITIONS = [
+        'Waiting' => ['In Progress', 'Waiting for Parts'],
+        'In Progress' => ['Waiting for Parts', 'Ready'],
+        'Waiting for Parts' => ['In Progress', 'Ready'],
+        'Ready' => ['In Progress', 'Completed'],
+        'Completed' => [],
+        'Cancelled' => [],
+    ];
+
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -47,12 +57,21 @@ class OrderController extends Controller
 
     public function show(Order $order): JsonResponse
     {
-        return response()->json($order->load(['vehicle', 'client', 'appointment:id,order_id,phone'])->setAttribute('pricing', $order->pricingSummary()));
+        $pricing = $order->pricingSummary();
+        if (request()->attributes->get('service_membership')?->role === 'employee') {
+            unset($pricing['purchase'], $pricing['parts_margin']);
+        }
+
+        return response()->json($order->load(['vehicle', 'client', 'appointment:id,order_id,phone'])->setAttribute('pricing', $pricing));
     }
 
     public function updateStatus(Request $request, Order $order): JsonResponse
     {
         $validated = $request->validate(['status' => ['required', Rule::in(Order::STATUSES)], 'expected_status' => ['sometimes', Rule::in(Order::STATUSES)]]);
+        if ($request->attributes->get('service_membership')?->role === 'employee') {
+            abort_unless($validated['status'] === $order->status
+                || in_array($validated['status'], self::MECHANIC_STATUS_TRANSITIONS[$order->status] ?? [], true), 403);
+        }
         $order = DB::transaction(function () use ($order, $validated): Order {
             $current = Order::lockForUpdate()->findOrFail($order->id);
             if (isset($validated['expected_status'])) {
@@ -106,8 +125,27 @@ class OrderController extends Controller
     {
         $request->validate(['page' => ['nullable', 'integer', 'min:1']]);
 
-        return response()->json($vehicle->orders()->where('status', 'Completed')
-            ->orderByRaw('completed_at IS NULL')->orderByDesc('completed_at')->orderByDesc('id')->paginate(10));
+        $history = $vehicle->orders()->with([
+            'parts:id,order_id,name,part_number,note,customer_price,warranty_days,created_at',
+            'labours:id,order_id,name,note,customer_price,warranty_days,created_at',
+        ])->where('status', 'Completed')
+            ->orderByRaw('completed_at IS NULL')->orderByDesc('completed_at')->orderByDesc('id')->paginate(10);
+
+        $history->getCollection()->each(function (Order $order): void {
+            $completedAt = $order->completed_at;
+            foreach (['parts', 'labours'] as $relation) {
+                $order->{$relation}->each(function ($item) use ($completedAt): void {
+                    $item->setAttribute('warranty_expires_at', $item->warranty_days && $completedAt
+                        ? $completedAt->copy()->addDays($item->warranty_days)->toDateString()
+                        : null);
+                    if ($item instanceof OrderPart) {
+                        $item->makeHidden(['purchase_price', 'margin']);
+                    }
+                });
+            }
+        });
+
+        return response()->json($history);
     }
 
     public function update(Request $request, Order $order): JsonResponse
@@ -151,7 +189,7 @@ class OrderController extends Controller
     /** @return array<string, mixed> */
     private function validatedOrder(Request $request, ?Order $order = null): array
     {
-        $relationship = $request->validate(['vehicle_id' => ['sometimes', 'nullable', 'integer', 'exists:vehicles,id']]);
+        $relationship = $request->validate(['vehicle_id' => ['sometimes', 'nullable', 'integer', Rule::exists('service_vehicles', 'vehicle_id')->where('service_id', (int) $request->attributes->get('service_id'))]]);
         $vehicleId = array_key_exists('vehicle_id', $relationship) ? $relationship['vehicle_id'] : $order?->vehicle_id;
         $rules = [
             'customer_request' => ['sometimes', 'nullable', 'string', 'max:2000'],

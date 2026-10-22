@@ -17,7 +17,7 @@ class VehicleApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'Mechanic']));
+        $this->actingAs(User::factory()->create(['role' => 'Admin']));
     }
 
     public function test_creates_vehicle_and_links_existing_owner(): void

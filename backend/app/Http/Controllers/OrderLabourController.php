@@ -60,6 +60,7 @@ class OrderLabourController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:2000'],
             'customer_price' => ['required', 'numeric', 'min:0', 'max:999999.99', 'decimal:0,2'],
+            'warranty_days' => ['nullable', 'integer', 'between:1,3650'],
         ]);
     }
 }

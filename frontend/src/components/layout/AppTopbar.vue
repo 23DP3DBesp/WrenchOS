@@ -67,6 +67,9 @@ defineEmits(['search', 'menu'])
         >
       </div>
     </div>
+    <button v-if="currentUser?.system_role === 'platform_creator'" class="button secondary" type="button" @click="router.push('/platform')">
+      {{ $t('Платформа') }}
+    </button>
     <button
       class="button secondary signout-button"
       type="button"

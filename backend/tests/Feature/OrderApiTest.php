@@ -15,7 +15,7 @@ class OrderApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'Mechanic']));
+        $this->actingAs(User::factory()->create(['role' => 'Admin']));
     }
 
     public function test_creates_a_waiting_order_without_a_completion_date(): void

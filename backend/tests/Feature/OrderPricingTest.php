@@ -15,7 +15,7 @@ class OrderPricingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'Mechanic']));
+        $this->actingAs(User::factory()->create(['role' => 'Admin']));
     }
 
     public function test_new_orders_without_a_manual_price_use_automatic_totals(): void
@@ -69,6 +69,6 @@ class OrderPricingTest extends TestCase
         OrderPart::factory()->count(100)->create(['order_id' => $order->id, 'customer_price' => '999999.99']);
         $this->postJson('/api/orders/'.$order->id.'/labours', ['name' => 'Too much', 'customer_price' => '1.00'])->assertUnprocessable();
         $this->assertDatabaseCount('order_labours', 0);
-        $this->assertDatabaseHas('orders',['id' => $order->id, 'price' => 99999999]);
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'price' => 99999999]);
     }
 }

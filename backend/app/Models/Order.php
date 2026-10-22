@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 
 class Order extends Model
 {
+    use BelongsToService;
+
     protected $hidden = ['request_id'];
 
     public const STATUSES = ['Waiting', 'In Progress', 'Waiting for Parts', 'Ready', 'Completed', 'Cancelled'];

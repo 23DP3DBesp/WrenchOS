@@ -11,6 +11,7 @@ import AppIcon from '../common/AppIcon.vue'
 const props = defineProps({
   orderId: { type: Number, required: true },
   kind: { type: String, default: 'parts' },
+  readOnly: { type: Boolean, default: false },
 })
 const uid = useId()
 const fieldId = (value) => `${uid}-${value}`
@@ -72,6 +73,7 @@ const blank = () => ({
   customer_price: '',
   part_number: '',
   note: '',
+  warranty_days: '',
 })
 const draft = ref(blank())
 const editorDraft = ref({ editingId: null, fields: blank() })
@@ -175,6 +177,7 @@ async function open(part = null) {
         customer_price: part.customer_price,
         part_number: part.part_number ?? '',
         note: part.note ?? '',
+        warranty_days: part.warranty_days ?? '',
       }
     : blank()
   fields.value = {}
@@ -207,6 +210,7 @@ async function save() {
         : draft.value),
       ...(!isLabour ? { part_number: draft.value.part_number || null } : {}),
       note: draft.value.note || null,
+      warranty_days: draft.value.warranty_days === '' ? null : Number(draft.value.warranty_days),
     }
     const part = id
       ? await itemsApi.update(props.orderId, id, payload)
@@ -298,6 +302,7 @@ onUnmounted(() => {
         <p class="parts-caption">{{ ui('Parts purchased or used for this repair.') }}</p>
       </div>
       <button
+        v-if="!props.readOnly"
         ref="addButton"
         type="button"
         class="button secondary"
@@ -311,7 +316,7 @@ onUnmounted(() => {
     </header>
     <Transition name="reveal">
       <form
-        v-if="showForm"
+      v-if="showForm && !props.readOnly"
         :id="fieldId('part-editor')"
         ref="form"
         class="part-editor"
@@ -355,6 +360,21 @@ onUnmounted(() => {
             ><span v-if="fields.name" :id="fieldId('part-name-error')" class="field-error">{{
               $error(fields.name[0])
             }}</span>
+          </div>
+          <div class="client-field part-wide">
+            <label :for="fieldId('warranty-days')"
+              >{{ ui('Warranty (days)') }} <small>{{ ui('Optional') }}</small></label
+            ><input
+              :id="fieldId('warranty-days')"
+              v-model="draft.warranty_days"
+              type="number"
+              min="1"
+              max="3650"
+              step="1"
+              inputmode="numeric"
+              :aria-invalid="!!fields.warranty_days"
+              :aria-describedby="fields.warranty_days ? fieldId('warranty-days-error') : undefined"
+            /><span v-if="fields.warranty_days" :id="fieldId('warranty-days-error')" class="field-error">{{ $error(fields.warranty_days[0]) }}</span>
           </div>
           <div v-for="field in priceFields" :key="field.name" class="client-field">
             <label :for="`${uid}-part-${field.name}`">{{ ui(field.label) }} *</label
@@ -454,7 +474,7 @@ onUnmounted(() => {
               <h3>{{ part.name }}</h3>
               <small v-if="part.part_number">{{ ui('Part number') }}: {{ part.part_number }}</small>
             </div>
-            <div class="part-actions">
+            <div v-if="!props.readOnly" class="part-actions">
               <button
                 type="button"
                 class="button secondary"
@@ -477,19 +497,20 @@ onUnmounted(() => {
           </div>
           <dl class="part-prices">
             <div v-if="!isLabour">
-              <dt>{{ ui('Purchase price') }}</dt>
-              <dd>{{ money(part.purchase_price) }}</dd>
+              <dt v-if="!props.readOnly">{{ ui('Purchase price') }}</dt>
+              <dd v-if="!props.readOnly">{{ money(part.purchase_price) }}</dd>
             </div>
             <div>
               <dt>{{ ui('Customer price') }}</dt>
               <dd>{{ money(part.customer_price) }}</dd>
             </div>
             <div v-if="!isLabour">
-              <dt>{{ ui('Part margin') }}</dt>
-              <dd>{{ money(part.margin) }}</dd>
+              <dt v-if="!props.readOnly">{{ ui('Part margin') }}</dt>
+              <dd v-if="!props.readOnly">{{ money(part.margin) }}</dd>
             </div>
           </dl>
           <p v-if="part.note" class="part-note">{{ part.note }}</p>
+          <p v-if="part.warranty_days" class="part-note">{{ ui('Warranty (days)') }}: {{ part.warranty_days }}</p>
           <Transition name="reveal"
             ><div
               v-if="confirmingId === part.id"
@@ -515,7 +536,7 @@ onUnmounted(() => {
           >
         </li>
       </TransitionGroup>
-      <p v-if="parts.length && !isLabour" class="card-footnote">
+      <p v-if="parts.length && !isLabour && !props.readOnly" class="card-footnote">
         {{ ui('Purchase prices and margins are internal workshop information.') }}
       </p>
     </template>

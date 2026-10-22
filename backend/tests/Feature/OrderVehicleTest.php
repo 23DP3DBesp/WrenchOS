@@ -17,7 +17,7 @@ class OrderVehicleTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'Mechanic']));
+        $this->actingAs(User::factory()->create(['role' => 'Admin']));
     }
 
     public function test_creates_order_from_vehicle_and_ignores_forged_snapshot_fields(): void
@@ -121,7 +121,7 @@ class OrderVehicleTest extends TestCase
 
         $response = $this->deleteJson("/api/vehicles/{$car->id}");
 
-        $response->assertConflict()->assertJsonPath('message', 'This car has orders and cannot be deleted.');
+        $response->assertConflict()->assertJsonPath('message', 'This car has orders or a customer note and cannot be deleted.');
         $this->assertModelExists($car);
         $this->assertModelExists($order);
     }

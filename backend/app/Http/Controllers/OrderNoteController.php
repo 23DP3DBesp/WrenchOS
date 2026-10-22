@@ -30,7 +30,7 @@ class OrderNoteController extends Controller
 
     public function destroy(Request $request, Order $order, OrderNote $note): Response
     {
-        abort_unless($request->user()->role === 'Admin' || $note->user_id === $request->user()->id, 403);
+        abort_unless($request->attributes->get('service_membership')?->role === 'service_admin' || $note->user_id === $request->user()->id, 403);
         $note->delete();
 
         return response()->noContent();

@@ -41,7 +41,7 @@ async function submit() {
           password: password.value,
           password_confirmation: confirmation.value,
         })
-      : await login(email.value.trim(), password.value)
+          : await login(email.value.trim(), password.value)
     password.value = ''
     confirmation.value = ''
     await router.replace(homeFor(user))
@@ -118,13 +118,13 @@ async function submit() {
             v-model="password"
             type="password"
             :autocomplete="registering ? 'new-password' : 'current-password'"
-            :minlength="registering ? 12 : undefined"
+            :minlength="registering ? 6 : undefined"
             :aria-invalid="!!fields.password"
             required
             maxlength="255"
           />
           <template v-if="registering"
-            ><small>{{ $t('At least 12 characters, including letters and numbers.') }}</small
+            ><small>{{ $t('At least 6 characters, including letters and numbers.') }}</small
             ><label for="register-confirmation">{{ $t('Confirm password') }}</label
             ><input
               id="register-confirmation"
@@ -154,6 +154,9 @@ async function submit() {
           </button>
         </fieldset>
       </form>
+      <p class="card-footnote">
+        <RouterLink v-if="!registering" to="/forgot-password" class="auth-link">{{ $t('Forgot password?') }}</RouterLink>
+      </p>
       <p class="card-footnote">
         {{ $t(registering ? 'Already have an account?' : 'New to WrenchOS?') }}
         <RouterLink v-if="!busy" :to="registering ? '/login' : '/register'" class="auth-link">{{

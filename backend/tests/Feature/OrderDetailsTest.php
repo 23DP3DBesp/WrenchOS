@@ -16,7 +16,7 @@ class OrderDetailsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'Mechanic']));
+        $this->actingAs(User::factory()->create(['role' => 'Admin']));
     }
 
     public function test_details_keep_intake_customer_when_vehicle_has_a_new_owner(): void

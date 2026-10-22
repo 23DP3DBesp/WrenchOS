@@ -105,8 +105,9 @@ class WorkshopModulesTest extends TestCase
         $user = User::factory()->create(['role' => 'Mechanic']);
         $this->actingAs($user);
         $order = OrderFactory::new()->create();
-        $this->patchJson('/api/orders/'.$order->id.'/status', ['status' => 'Ready'])->assertOk();
+        $this->patchJson('/api/orders/'.$order->id.'/status', ['status' => 'In Progress'])->assertOk();
         $this->getJson('/api/activity')->assertOk()->assertJsonPath('data.0.event', 'Status changed')->assertJsonPath('data.0.actor', $user->name)->assertJsonPath('data.0.from_status', 'Waiting');
+        $this->actingAs(User::factory()->create(['role' => 'Admin']));
         $this->deleteJson('/api/orders/'.$order->id)->assertNoContent();
         $entry = OrderActivity::latest('id')->firstOrFail();
         $this->assertNull($entry->order_id);

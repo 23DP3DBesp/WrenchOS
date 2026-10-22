@@ -2,8 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Service;
+use App\Models\ServiceMembership;
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 
@@ -27,17 +30,29 @@ class CreateAdmin extends Command
                 $this->error($message);
             }
 
-return self::FAILURE;
+            return self::FAILURE;
         }
         if ($data['password'] !== $this->secret('Confirm password')) {
             $this->error('Passwords do not match.');
 
             return self::FAILURE;
         }
-        $user = new User($data);
-        $user->role = 'Admin';
-        $user->save();
-        $this->info('Administrator created. Sign in with the email and password you chose.');
+        $user = DB::transaction(function () use ($data): User {
+            $user = new User($data);
+            $user->role = 'Admin';
+            $user->save();
+            ServiceMembership::query()->create([
+                'service_id' => Service::defaultForLegacyWorkspace()->id,
+                'user_id' => $user->id,
+                'role' => 'service_admin',
+                'status' => 'active',
+                'joined_at' => now(),
+            ]);
+
+            return $user;
+        });
+        $user->sendEmailVerificationNotification();
+        $this->info('Administrator created. Confirm the email, then sign in to use administrator features.');
 
         return self::SUCCESS;
     }

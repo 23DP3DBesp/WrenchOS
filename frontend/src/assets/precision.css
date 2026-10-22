@@ -128,6 +128,13 @@ h3 {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
+:root .search-dialog .search-field:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+:root .search-dialog .search-field input:focus-visible {
+  outline: none;
+}
 :root .search-field:focus-within {
   border-color: var(--focus);
 }

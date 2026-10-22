@@ -72,6 +72,7 @@ class OrderNoteTest extends TestCase
         $notes = OrderNote::factory()->count(21)->create(['order_id' => $order->id]);
         $this->getJson('/api/orders/'.$order->id.'/notes')->assertJsonCount(20, 'data')->assertJsonPath('data.0.id', $notes->last()->id);
         $this->getJson('/api/orders/'.$order->id.'/notes?page=2')->assertJsonCount(1, 'data');
+        $this->actingAs(User::factory()->create(['role' => 'Admin']));
         $this->deleteJson('/api/orders/'.$order->id)->assertNoContent();
         $this->assertDatabaseCount('order_notes', 0);
     }
@@ -84,6 +85,6 @@ class OrderNoteTest extends TestCase
         OrderNote::factory()->create(['order_id' => $order->id, 'body' => 'Private workshop discussion']);
         $this->actingAs(User::factory()->create(['role' => 'User', 'client_id' => $client->id]));
         $response = $this->getJson('/api/portal')->assertOk()->assertJsonMissingPath('0.orders.0.notes');
-        $this->assertStringNotContainsString('Private workshop discussion',$response->getContent());
+        $this->assertStringNotContainsString('Private workshop discussion', $response->getContent());
     }
 }

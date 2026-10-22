@@ -8,6 +8,7 @@ import { ordersApi, orderStatuses as statuses } from '../services/orders'
 import ResourcePager from '../components/common/ResourcePager.vue'
 import OrderRow from '../components/OrderRow.vue'
 import VehiclePicker from '../components/cars/VehiclePicker.vue'
+import { currentUser } from '../services/auth'
 
 const orders = ref([])
 function resetFilters() {
@@ -152,7 +153,7 @@ function openCreateForm() {
 }
 
 function editOrder(order) {
-  if (isBusy.value) return
+  if (isBusy.value || currentUser.value?.role !== 'Admin') return
   editingOrderId.value = order.id
   clearFormErrors()
   newOrder.value = {
@@ -239,6 +240,7 @@ async function handleSubmit() {
 }
 
 async function deleteOrder(id) {
+  if (currentUser.value?.role !== 'Admin') return
   if (isBusy.value || !window.confirm(t('Delete order #{id}? This cannot be undone.', { id })))
     return
   clearFormErrors()

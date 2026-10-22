@@ -1,6 +1,9 @@
 :root {
   --text: #172233;
   --surface-soft: #f5f7fa;
+  --warning-bg: #fff1e8;
+  --warning-border: #ffd2b6;
+  --warning-text: #a34412;
   color-scheme: light;
 }
 :root[data-theme='dark'] {
@@ -8,6 +11,9 @@
   --text: #f5f5f5;
   --surface: #0f1011;
   --surface-soft: #08090a;
+  --warning-bg: #332117;
+  --warning-border: #65422e;
+  --warning-text: #ffc19b;
   --muted: #8a8f98;
   --border: #23252a;
   --blue: #d0d6e0;

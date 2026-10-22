@@ -45,7 +45,7 @@ class AppointmentController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:160'], 'customer' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'], 'bay' => ['required', 'string', 'max:64'],
-            'vehicle_id' => ['nullable', 'integer', 'exists:vehicles,id'],
+            'vehicle_id' => ['nullable', 'integer', Rule::exists('service_vehicles', 'vehicle_id')->where('service_id', (int) $request->attributes->get('service_id'))],
             'starts_at' => ['required', 'date_format:Y-m-d\TH:i:sP'],
             'ends_at' => ['required', 'date_format:Y-m-d\TH:i:sP', 'after:starts_at'],
             'status' => ['required', Rule::in(Appointment::STATUSES)], 'notes' => ['nullable', 'string', 'max:2000'],
@@ -58,7 +58,7 @@ class AppointmentController extends Controller
         }
         $data['bay'] = mb_strtoupper(trim($data['bay']));
         $saved = DB::transaction(function () use ($appointment, $data): Appointment {
-            WorkshopSetting::whereKey(1)->increment('schedule_version');
+            WorkshopSetting::current()->increment('schedule_version');
             $current = $appointment ? Appointment::lockForUpdate()->findOrFail($appointment->id) : new Appointment;
             if ($appointment && $current->version !== $data['version']) {
                 abort(409, 'This appointment has changed. Reload it before saving.');

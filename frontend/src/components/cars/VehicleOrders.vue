@@ -37,6 +37,7 @@ watch(
 )
 onUnmounted(() => controller?.abort())
 const created = (value) => new Date(value).toLocaleDateString(localeTag())
+const warrantyDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString(localeTag())
 </script>
 <template>
   <section class="card vehicle-related">
@@ -62,6 +63,29 @@ const created = (value) => new Date(value).toLocaleDateString(localeTag())
             ? $t('Completed orders appear here automatically.')
             : $t('Create an order for this vehicle, or link an existing order from Orders.')
         }}</span>
+      </div>
+      <div v-else-if="history" class="vehicle-timeline">
+        <article v-for="order in data.data" :key="order.id" class="vehicle-timeline-item">
+          <div class="vehicle-timeline-marker" aria-hidden="true"></div>
+          <div class="vehicle-timeline-content">
+            <header class="vehicle-timeline-heading">
+              <div>
+                <RouterLink :to="{ name: 'order-detail', params: { id: order.id } }" class="owner-card-link">{{ $t('Order #') }}{{ order.id }}</RouterLink>
+                <p>{{ order.completed_at ? created(order.completed_at) : $t('Completion date not recorded') }}<span v-if="order.mileage != null"> · {{ $km(order.mileage) }}</span></p>
+              </div>
+              <strong>{{ money(order.price) }}</strong>
+            </header>
+            <p v-if="order.description" class="timeline-description">{{ order.description }}</p>
+            <div v-if="order.labours?.length" class="timeline-lines">
+              <strong>{{ $t('Work performed') }}</strong>
+              <ul><li v-for="item in order.labours" :key="item.id">{{ item.name }}<span v-if="item.warranty_days"> · {{ $t('Warranty through') }} {{ warrantyDate(item.warranty_expires_at) }}</span></li></ul>
+            </div>
+            <div v-if="order.parts?.length" class="timeline-lines">
+              <strong>{{ $t('Parts installed') }}</strong>
+              <ul><li v-for="item in order.parts" :key="item.id">{{ item.name }}<span v-if="item.part_number"> ({{ item.part_number }})</span><span v-if="item.warranty_days"> · {{ $t('Warranty through') }} {{ warrantyDate(item.warranty_expires_at) }}</span></li></ul>
+            </div>
+          </div>
+        </article>
       </div>
       <div v-else class="table-scroll">
         <table class="dashboard-table clients-table">
@@ -127,6 +151,55 @@ const created = (value) => new Date(value).toLocaleDateString(localeTag())
   </section>
 </template>
 <style scoped>
+.vehicle-timeline {
+  display: grid;
+  gap: 0;
+  padding: 8px 0;
+}
+.vehicle-timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 24px;
+}
+.vehicle-timeline-item:not(:last-child)::before {
+  position: absolute;
+  top: 14px;
+  bottom: -2px;
+  left: 7px;
+  width: 2px;
+  background: var(--border);
+  content: '';
+}
+.vehicle-timeline-marker {
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--accent, #315ed5);
+  border-radius: 50%;
+  background: var(--surface, #fff);
+}
+.vehicle-timeline-content {
+  min-width: 0;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+.vehicle-timeline-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.vehicle-timeline-heading p,
+.timeline-description {
+  margin: 5px 0;
+  color: var(--muted);
+}
+.timeline-lines { margin-top: 12px; }
+.timeline-lines ul { margin: 5px 0 0; padding-left: 20px; }
+.timeline-lines li { padding: 2px 0; }
+.timeline-lines li span { color: var(--muted); }
 .order-summary {
   display: block;
   margin-top: 6px;

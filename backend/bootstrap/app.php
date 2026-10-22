@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Middleware\RequirePlatformRole;
 use App\Http\Middleware\RequireRole;
+use App\Http\Middleware\RequireServiceAdmin;
+use App\Http\Middleware\ResolveServiceContext;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,7 +19,16 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
-        $middleware->alias(['role' => RequireRole::class]);
+        $middleware->alias([
+            'role' => RequireRole::class,
+            'service' => ResolveServiceContext::class,
+            'service_admin' => RequireServiceAdmin::class,
+            'platform_creator' => RequirePlatformRole::class,
+        ]);
+        $middleware->appendToPriorityList(
+            AuthenticatesRequests::class,
+            ResolveServiceContext::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

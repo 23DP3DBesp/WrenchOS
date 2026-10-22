@@ -20,10 +20,10 @@ defineEmits(['navigate'])
     <nav :aria-label="$t('Main navigation')" class="navigation">
       <RouterLink
         v-if="currentUser?.role === 'Admin'"
-        to="/"
-        exact-active-class="selected"
+        to="/admin"
+        active-class="selected"
         @click="$emit('navigate')"
-        ><AppIcon name="dashboard" /><span> {{ $t('Dashboard') }} </span></RouterLink
+        ><AppIcon name="settings" /><span> {{ $t('Admin console') }} </span></RouterLink
       >
       <RouterLink to="/work" active-class="selected" @click="$emit('navigate')"
         ><AppIcon name="wrench" /><span>{{ $t('Workshop floor') }}</span></RouterLink

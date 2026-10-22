@@ -11,13 +11,13 @@ class OrderPart extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'part_number', 'note', 'purchase_price', 'customer_price'];
+    protected $fillable = ['name', 'part_number', 'note', 'purchase_price', 'customer_price', 'warranty_days'];
 
     protected $appends = ['margin'];
 
     protected function casts(): array
     {
-        return ['order_id' => 'integer', 'purchase_price' => 'decimal:2', 'customer_price' => 'decimal:2'];
+        return ['order_id' => 'integer', 'purchase_price' => 'decimal:2', 'customer_price' => 'decimal:2', 'warranty_days' => 'integer'];
     }
 
     protected function margin(): Attribute

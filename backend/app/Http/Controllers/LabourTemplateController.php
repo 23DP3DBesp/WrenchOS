@@ -12,7 +12,12 @@ class LabourTemplateController extends Controller
 {
     public function index(): JsonResponse
     {
-        return response()->json(LabourTemplate::orderBy('name')->get());
+        $templates = LabourTemplate::orderBy('name')->get();
+        if (request()->attributes->get('service_membership')?->role === 'employee') {
+            $templates->each(fn (LabourTemplate $template) => $template->makeHidden(['customer_price']));
+        }
+
+        return response()->json($templates);
     }
 
     public function store(Request $request): JsonResponse
@@ -36,6 +41,6 @@ class LabourTemplateController extends Controller
 
     private function validated(Request $request, ?LabourTemplate $template = null): array
     {
-        return $request->validate(['name' => ['required', 'string', 'max:255', Rule::unique('labour_templates')->ignore($template)], 'customer_price' => ['nullable', 'numeric', 'min:0', 'max:999999.99', 'decimal:0,2'], 'note' => ['nullable', 'string', 'max:2000']]);
+        return $request->validate(['name' => ['required', 'string', 'max:255', Rule::unique('labour_templates')->where('service_id', (int) $request->attributes->get('service_id'))->ignore($template)], 'customer_price' => ['nullable', 'numeric', 'min:0', 'max:999999.99', 'decimal:0,2'], 'note' => ['nullable', 'string', 'max:2000']]);
     }
 }

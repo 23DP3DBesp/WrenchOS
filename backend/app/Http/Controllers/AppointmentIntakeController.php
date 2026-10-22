@@ -9,6 +9,7 @@ use App\Models\WorkshopSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AppointmentIntakeController extends Controller
 {
@@ -16,7 +17,7 @@ class AppointmentIntakeController extends Controller
     {
         $created = false;
         $order = DB::transaction(function () use ($request, $appointment, &$created): Order {
-            WorkshopSetting::whereKey(1)->increment('schedule_version');
+            WorkshopSetting::current()->increment('schedule_version');
             $current = Appointment::lockForUpdate()->findOrFail($appointment->id);
             if ($current->order_id) {
                 return Order::findOrFail($current->order_id);
@@ -24,7 +25,7 @@ class AppointmentIntakeController extends Controller
             abort_unless(in_array($current->status, ['Scheduled', 'Confirmed'], true), 409, 'This appointment cannot be admitted.');
             $data = $request->validate([
                 'version' => ['required', 'integer', 'min:1'],
-                'vehicle_id' => ['nullable', 'integer', 'exists:vehicles,id'],
+                'vehicle_id' => ['nullable', 'integer', Rule::exists('service_vehicles', 'vehicle_id')->where('service_id', (int) $request->attributes->get('service_id'))],
                 'car' => ['nullable', 'string', 'max:255'], 'plate' => ['nullable', 'string', 'max:20'],
             ]);
             abort_if($data['version'] !== $current->version, 409, 'This appointment has changed. Reload it before admission.');

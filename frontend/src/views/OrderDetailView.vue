@@ -11,6 +11,7 @@ import OrderParts from '../components/orders/OrderParts.vue'
 import HoverHint from '../components/common/HoverHint.vue'
 import StatusBadge from '../components/common/StatusBadge.vue'
 import AppIcon from '../components/common/AppIcon.vue'
+import { currentUser } from '../services/auth'
 const partsPanel = ref(null),
   labourPanel = ref(null),
   notesPanel = ref(null),
@@ -166,7 +167,7 @@ onUnmounted(() => {
             $t('Print / Save PDF')
           }}</RouterLink>
           <StatusBadge :status="order.status" /><RouterLink
-            v-if="!saving && !partsBusy && !labourBusy && !notesBusy && !attachmentsBusy"
+            v-if="currentUser?.role === 'Admin' && !saving && !partsBusy && !labourBusy && !notesBusy && !attachmentsBusy"
             :to="{ name: 'orders', query: { edit: order.id } }"
             class="button secondary"
             >{{ $t('Edit order') }}</RouterLink
@@ -188,10 +189,10 @@ onUnmounted(() => {
           <button class="button secondary" type="button" @click="quickAction('attachments')">
             {{ $t('Add photo / video') }}
           </button>
-          <button class="button secondary" type="button" @click="quickAction('labour')">
+          <button v-if="currentUser?.role === 'Admin'" class="button secondary" type="button" @click="quickAction('labour')">
             {{ $t('Add work item') }}
           </button>
-          <button class="button secondary" type="button" @click="quickAction('parts')">
+          <button v-if="currentUser?.role === 'Admin'" class="button secondary" type="button" @click="quickAction('parts')">
             {{ $t('Add part') }}
           </button>
         </div>
@@ -229,6 +230,7 @@ onUnmounted(() => {
             ref="partsPanel"
             :key="order.id"
             :order-id="order.id"
+            :read-only="currentUser?.role !== 'Admin'"
             @changed="refreshPricing()"
             @busy="partsBusy = $event"
           />
@@ -237,6 +239,7 @@ onUnmounted(() => {
             :key="'labour-' + order.id"
             kind="labour"
             :order-id="order.id"
+            :read-only="currentUser?.role !== 'Admin'"
             @changed="refreshPricing()"
             @busy="labourBusy = $event"
           />
@@ -346,10 +349,12 @@ onUnmounted(() => {
               <dd>{{ money(order.pricing.labour) }}</dd>
               <dt>{{ $t('Calculated total') }}</dt>
               <dd>{{ money(order.pricing.total) }}</dd>
-              <dt>{{ $t('Purchase price') }}</dt>
-              <dd>{{ money(order.pricing.purchase) }}</dd>
-              <dt>{{ $t('Part margin') }}</dt>
-              <dd>{{ money(order.pricing.parts_margin) }}</dd>
+              <template v-if="currentUser?.role === 'Admin'">
+                <dt>{{ $t('Purchase price') }}</dt>
+                <dd>{{ money(order.pricing.purchase) }}</dd>
+                <dt>{{ $t('Part margin') }}</dt>
+                <dd>{{ money(order.pricing.parts_margin) }}</dd>
+              </template>
             </dl>
             <p v-if="pricingError" role="alert">
               {{ $t('Could not refresh the total.') }}

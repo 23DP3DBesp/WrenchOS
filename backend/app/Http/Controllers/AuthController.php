@@ -9,7 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -24,7 +26,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'max:255', 'confirmed', Password::min(12)->letters()->numbers()],
+            'password' => ['required', 'string', 'max:255', 'confirmed', Password::min(6)->letters()->numbers()],
         ]);
         $user = DB::transaction(function () use ($data): User {
             $client = Client::create(['name' => $data['name'], 'email' => $data['email']]);
@@ -37,8 +39,18 @@ class AuthController extends Controller
         });
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
+        $verificationEmailSent = true;
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $exception) {
+            report($exception);
+            $verificationEmailSent = false;
+        }
 
-        return response()->json($user->only(['id', 'name', 'email', 'role', 'client_id']), 201);
+        $response = $this->me($request);
+        $response->setData([...$response->getData(true), 'verification_email_sent' => $verificationEmailSent]);
+
+        return $response->setStatusCode(201);
     }
 
     public function login(Request $request): JsonResponse
@@ -52,6 +64,12 @@ class AuthController extends Controller
             RateLimiter::hit($key, 60);
             throw ValidationException::withMessages(['email' => 'The email or password is incorrect.']);
         }
+        if (! Auth::user()->is_active) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            throw ValidationException::withMessages(['email' => 'The email or password is incorrect.']);
+        }
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
@@ -60,7 +78,21 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json($request->user()->only(['id', 'name', 'email', 'role', 'client_id']));
+        $user = $request->user();
+        abort_unless($user->is_active, 401);
+        $memberships = $user->serviceMemberships()->where('status', 'active')->whereHas('service', fn ($services) => $services
+            ->where('approval_status', 'approved')->where('operational_status', 'active'))->limit(2)->get(['role']);
+        $role = $user->isPlatformCreator() ? 'Admin' : ($memberships->count() === 1 ? match ($memberships->first()->role) {
+            'service_admin' => 'Admin',
+            'employee' => 'Mechanic',
+            default => $user->role,
+        } : $user->role);
+
+        return response()->json([
+            ...$user->only(['id', 'name', 'email', 'client_id', 'is_active', 'system_role', 'email_verified_at']),
+            'role' => $role,
+            'email_verification_required' => ! $user->hasVerifiedEmail(),
+        ]);
     }
 
     public function logout(Request $request): Response
@@ -70,5 +102,40 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return response()->noContent();
+    }
+
+    public function sendPasswordResetLink(Request $request): JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
+        $email = strtolower($data['email']);
+
+        // Always return the same result so this endpoint cannot be used to enumerate accounts.
+        PasswordBroker::sendResetLink(['email' => $email]);
+
+        return response()->json(['message' => 'If an account exists for this email, a reset link has been sent.']);
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'token' => ['required', 'string'],
+            'password' => ['required', 'string', 'confirmed', Password::min(6)->letters()->numbers()],
+        ]);
+        $data['email'] = strtolower($data['email']);
+
+        $status = PasswordBroker::reset($data, function (User $user, string $password): void {
+            DB::transaction(function () use ($user, $password): void {
+                $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+                DB::table('personal_access_tokens')->where('tokenable_type', $user->getMorphClass())->where('tokenable_id', $user->id)->delete();
+            });
+        });
+
+        if ($status !== PasswordBroker::PASSWORD_RESET) {
+            throw ValidationException::withMessages(['email' => [__($status)]]);
+        }
+
+        return response()->json(['message' => 'Password reset successfully.']);
     }
 }

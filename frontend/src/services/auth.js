@@ -1,13 +1,24 @@
 import { ref } from 'vue'
 import axios from 'axios'
-import api from './api'
+import api, { activeServiceStorageKey } from './api'
 import { clearUserDrafts } from './draftStorage.js'
 export const currentUser = ref(null)
 export const sessionError = ref(false)
 let checked = false
 let pending
 export const homeFor = (user) =>
-  user?.role === 'User' ? '/portal' : user?.role === 'Mechanic' ? '/work' : '/'
+  user?.email_verification_required
+    ? '/verify-email'
+    : user?.system_role === 'platform_creator'
+    ? '/platform'
+    : user?.role === 'User'
+      ? '/portal'
+      : user?.role === 'Mechanic'
+        ? '/work'
+        : '/'
+export function selectActiveServiceId(serviceId) {
+  window.localStorage.setItem(activeServiceStorageKey, String(serviceId))
+}
 window.addEventListener('wrench-session-expired', () => {
   currentUser.value = null
   checked = false
@@ -46,12 +57,23 @@ export async function login(email, password) {
   sessionError.value = false
   return data
 }
+export async function resendVerificationEmail() {
+  return api.post('/auth/email/verification-notification')
+}
+export async function refreshSession() {
+  const { data } = await api.get('/auth/me')
+  currentUser.value = data
+  checked = true
+  sessionError.value = false
+  return data
+}
 export async function logout() {
   await api.post('/auth/logout')
   window.dispatchEvent(new Event('wrench-logout'))
   const owner = currentUser.value?.id
   currentUser.value = null
   try {
+    window.localStorage.removeItem(activeServiceStorageKey)
     clearUserDrafts(window.localStorage, owner)
   } catch {
     /* Storage may be disabled. */
@@ -65,6 +87,14 @@ export async function register(payload) {
   checked = true
   sessionError.value = false
   return data
+}
+
+export async function requestPasswordReset(email) {
+  return api.post('/auth/password/forgot', { email })
+}
+
+export async function resetPassword(payload) {
+  return api.post('/auth/password/reset', payload)
 }
 
 async function authenticate(url, payload) {

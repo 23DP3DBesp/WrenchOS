@@ -45,7 +45,7 @@ class OrderAttachmentController extends Controller
 
     public function update(Request $request, Order $order, OrderAttachment $attachment): JsonResponse
     {
-        abort_unless($request->user()->role === 'Admin' || $attachment->user_id === $request->user()->id, 403);
+        abort_unless($request->attributes->get('service_membership')?->role === 'service_admin' || $attachment->user_id === $request->user()->id, 403);
         $attachment->update($request->validate(['shared_with_client' => ['required', 'boolean']]));
 
         return response()->json($attachment);
@@ -53,7 +53,7 @@ class OrderAttachmentController extends Controller
 
     public function file(Request $request, Order $order, OrderAttachment $attachment): BinaryFileResponse
     {
-        if ($request->user()->role === 'User') {
+        if ($request->attributes->get('service_membership') === null) {
             $clientId = $request->user()->client_id;
             abort_unless($clientId && $attachment->shared_with_client && $order->client_id === $clientId && $order->vehicle?->client_id === $clientId, 403);
         }
@@ -64,7 +64,7 @@ class OrderAttachmentController extends Controller
 
     public function destroy(Request $request, Order $order, OrderAttachment $attachment): Response
     {
-        abort_unless($request->user()->role === 'Admin' || $attachment->user_id === $request->user()->id, 403);
+        abort_unless($request->attributes->get('service_membership')?->role === 'service_admin' || $attachment->user_id === $request->user()->id, 403);
         abort_unless(Storage::disk('local')->delete($attachment->path), 503);
         $attachment->delete();
 

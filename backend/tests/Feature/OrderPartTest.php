@@ -16,7 +16,7 @@ class OrderPartTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'Mechanic']));
+        $this->actingAs(User::factory()->create(['role' => 'Admin']));
     }
 
     public function test_parts_are_listed_only_for_the_selected_order_newest_first(): void

@@ -18,12 +18,17 @@ class OrderPartController extends Controller
         $model = $data['kind'] === 'labour' ? OrderLabour::class : OrderPart::class;
         $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($data['q'])).'%';
 
-        return response()->json($model::query()->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern])->select('name')->distinct()->orderBy('name')->limit(10)->pluck('name'));
+        return response()->json($model::query()->whereHas('order')->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern])->select('name')->distinct()->orderBy('name')->limit(10)->pluck('name'));
     }
 
     public function index(Order $order): JsonResponse
     {
-        return response()->json($order->parts()->orderByDesc('id')->get());
+        $parts = $order->parts()->orderByDesc('id')->get();
+        if (request()->attributes->get('service_membership')?->role === 'employee') {
+            $parts->each(fn (OrderPart $part) => $part->makeHidden(['purchase_price', 'margin']));
+        }
+
+        return response()->json($parts);
     }
 
     public function store(Request $request, Order $order): JsonResponse
@@ -72,6 +77,7 @@ class OrderPartController extends Controller
             'note' => ['nullable', 'string', 'max:2000'],
             'purchase_price' => ['required', 'numeric', 'min:0', 'max:999999.99', 'decimal:0,2'],
             'customer_price' => ['required', 'numeric', 'min:0', 'max:999999.99', 'decimal:0,2'],
+            'warranty_days' => ['nullable', 'integer', 'between:1,3650'],
         ]);
     }
 }

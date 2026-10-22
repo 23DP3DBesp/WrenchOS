@@ -8,13 +8,106 @@ use App\Models\OrderPart;
 use App\Models\User;
 use App\Models\Vehicle;
 use Database\Factories\OrderFactory;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    public function test_legacy_mfa_state_does_not_block_login_or_administrator_access(): void
+    {
+        $user = User::factory()->create(['role' => 'Admin', 'password' => 'WorkshopTest123']);
+        $user->forceFill(['mfa_secret' => 'JBSWY3DPEHPK3PXP', 'mfa_enabled_at' => now()])->save();
+
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'WorkshopTest123'])
+            ->assertOk()->assertJsonPath('role', 'Admin')->assertJsonMissingPath('mfa_required')
+            ->assertJsonMissingPath('mfa_setup_required')->assertJsonMissingPath('mfa_enabled');
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->getJson('/api/dashboard')->assertOk();
+        $this->getJson('/api/auth/mfa')->assertNotFound();
+        $this->postJson('/api/auth/mfa/setup')->assertNotFound();
+        $this->postJson('/api/auth/mfa/challenge', ['code' => '123456'])->assertNotFound();
+    }
+
+    public function test_password_recovery_sends_a_reset_link_without_disclosing_unknown_accounts(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'client@example.test']);
+
+        $known = $this->postJson('/api/auth/password/forgot', ['email' => strtoupper($user->email)])->assertOk();
+        $unknown = $this->postJson('/api/auth/password/forgot', ['email' => 'nobody@example.test'])->assertOk();
+        $this->assertSame($known->json('message'), $unknown->json('message'));
+        Notification::assertSentTo($user, ResetPassword::class);
+    }
+
+    public function test_password_reset_changes_password_and_invalidates_reusable_token(): void
+    {
+        $user = User::factory()->create(['password' => 'OldSecurePass123']);
+        DB::table('sessions')->insert([
+            'id' => 'reset-session', 'user_id' => $user->id, 'ip_address' => '127.0.0.1',
+            'user_agent' => 'test', 'payload' => 'test', 'last_activity' => now()->timestamp,
+        ]);
+        DB::table('personal_access_tokens')->insert([
+            'tokenable_type' => $user->getMorphClass(), 'tokenable_id' => $user->id,
+            'name' => 'reset-test', 'token' => hash('sha256', 'test-api-token'),
+            'abilities' => '["*"]', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $token = Password::broker()->createToken($user);
+        $payload = [
+            'email' => $user->email,
+            'token' => $token,
+            'password' => 'NewSecurePass123',
+            'password_confirmation' => 'NewSecurePass123',
+        ];
+
+        $this->postJson('/api/auth/password/reset', $payload)->assertOk();
+        $this->assertTrue(Hash::check($payload['password'], $user->fresh()->password));
+        $this->assertDatabaseMissing('sessions', ['id' => 'reset-session']);
+        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $user->id]);
+        $this->postJson('/api/auth/password/reset', $payload)->assertUnprocessable();
+    }
+
+    public function test_password_reset_rejects_expired_tokens_and_weak_passwords(): void
+    {
+        $user = User::factory()->create();
+        $token = Password::broker()->createToken($user);
+        $this->travel(61)->minutes();
+        $this->postJson('/api/auth/password/reset', [
+            'email' => $user->email,
+            'token' => $token,
+            'password' => 'short',
+            'password_confirmation' => 'short',
+        ])->assertUnprocessable();
+
+        $freshToken = Password::broker()->createToken($user);
+        $this->postJson('/api/auth/password/reset', [
+            'email' => $user->email,
+            'token' => $freshToken,
+            'password' => 'short',
+            'password_confirmation' => 'short',
+        ])->assertUnprocessable()->assertJsonValidationErrors('password');
+    }
+
+    public function test_password_reset_accepts_a_six_character_password(): void
+    {
+        $user = User::factory()->create();
+        $token = Password::broker()->createToken($user);
+
+        $this->postJson('/api/auth/password/reset', [
+            'email' => $user->email,
+            'token' => $token,
+            'password' => 'Abc123',
+            'password_confirmation' => 'Abc123',
+        ])->assertOk();
+
+        $this->assertTrue(Hash::check('Abc123', $user->fresh()->password));
+    }
 
     public function test_guests_cannot_access_private_routes(): void
     {

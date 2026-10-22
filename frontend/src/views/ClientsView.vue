@@ -5,6 +5,7 @@ import { localeTag } from '../services/preferences'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { clientsApi } from '../services/clients'
+import { currentUser } from '../services/auth'
 import AppIcon from '../components/common/AppIcon.vue'
 const route = useRoute()
 const router = useRouter()
@@ -94,7 +95,7 @@ const added = (value) =>
           <HoverHint :text="$t('Your workshop\'s people and contact details.')" />
         </div>
       </div>
-      <RouterLink :to="{ name: 'client-new' }" class="button primary"
+      <RouterLink v-if="currentUser?.role === 'Admin'" :to="{ name: 'client-new' }" class="button primary"
         ><AppIcon name="plus" /> {{ $t('Add client') }}
       </RouterLink>
     </header>
@@ -129,7 +130,7 @@ const added = (value) =>
           }}</span
           ><button v-if="page > 1" class="button secondary" type="button" @click="goToPage(1)">
             {{ $t('Back to first page') }}</button
-          ><RouterLink v-else-if="!query" :to="{ name: 'client-new' }" class="button secondary">
+          ><RouterLink v-else-if="!query && currentUser?.role === 'Admin'" :to="{ name: 'client-new' }" class="button secondary">
             {{ $t('Add client') }}
           </RouterLink>
         </div>

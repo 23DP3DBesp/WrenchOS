@@ -3,6 +3,7 @@ import { localeTag, t } from '../services/preferences'
 import { onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { clientsApi } from '../services/clients'
+import { currentUser } from '../services/auth'
 import AppIcon from '../components/common/AppIcon.vue'
 import ClientVehicles from '../components/clients/ClientVehicles.vue'
 const route = useRoute()
@@ -78,7 +79,7 @@ const added = (value) =>
           <p>{{ $t('Client since') }} {{ added(client.created_at) }}</p>
         </div>
         <RouterLink
-          v-if="!deleting"
+          v-if="!deleting && currentUser?.role === 'Admin'"
           :to="{ name: 'client-edit', params: { id: client.id } }"
           class="button secondary"
         >
@@ -108,7 +109,7 @@ const added = (value) =>
       <div v-if="deleteError" class="connection-error" role="alert">{{ $t(deleteError) }}</div>
       <footer class="client-detail-footer">
         <span> {{ $t('Keep client contact details accurate for every visit.') }} </span
-        ><button type="button" class="button danger" :disabled="deleting" @click="remove">
+        ><button v-if="currentUser?.role === 'Admin'" type="button" class="button danger" :disabled="deleting" @click="remove">
           {{ deleting ? $t('Deleting…') : $t('Delete client') }}
         </button>
       </footer>
